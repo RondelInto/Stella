@@ -77,7 +77,7 @@
                     <ul class="small mb-3">
                         <li><strong>category</strong>: {{ __('must match an existing category name.') }}</li>
                         <li><strong>item_type</strong>: <code>ingredient</code>, <code>in_preparation</code>, {{ __('or') }} <code>finished_product</code>.</li>
-                        <li><strong>unit_cost / reorder_level</strong>: {{ __('numbers only, no ₱ sign or commas.') }}</li>
+                        <li><strong>unit_cost / reorder_level</strong>: {{ __('numbers only, no ₱ sign or commas. reorder_level is the default for every location; set different levels per location on each item\'s page.') }}</li>
                         <li>{{ __('Item codes must be new. Existing items are edited on the item page.') }}</li>
                         <li>{{ __('Stock quantities are not imported. Opening stock is set with the first stock count.') }}</li>
                     </ul>

@@ -69,6 +69,8 @@ Route::middleware(['auth', 'can:manage-inventory-items'])->prefix('inventory')->
         ->only(['create', 'store', 'edit', 'update'])
         ->names('inventory-items');
     Route::patch('/items/{item}/status', [InventoryItemController::class, 'updateStatus'])->name('inventory-items.status');
+    // Decision OQ3: each location's own reorder level
+    Route::put('/items/{item}/reorder-levels', [InventoryItemController::class, 'updateReorderLevels'])->name('inventory-items.reorder-levels');
 });
 
 Route::middleware(['auth', 'can:view-inventory'])->prefix('inventory')->group(function () {

@@ -12,12 +12,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class InventoryStock extends Model
 {
-    protected $fillable = ['location_id', 'inventory_item_id', 'quantity_on_hand'];
+    /**
+     * reorder_level: this location's own low-stock line (decision OQ3).
+     * NULL = use the item's default reorder level.
+     */
+    protected $fillable = ['location_id', 'inventory_item_id', 'quantity_on_hand', 'reorder_level'];
 
     protected function casts(): array
     {
         return [
             'quantity_on_hand' => 'decimal:3',
+            'reorder_level' => 'decimal:3',
         ];
     }
 

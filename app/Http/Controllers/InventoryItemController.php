@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\InventoryItemRequest;
 use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
+use App\Models\InventoryStock;
 use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -113,6 +115,52 @@ class InventoryItemController extends Controller
         $action = $validated['status'] === 'active' ? 'activated' : 'deactivated';
 
         return back()->with('success', "Item '{$item->name}' was {$action}.");
+    }
+
+    /**
+     * Save each location's own reorder level (decision OQ3). An empty box means "use the default".
+     * Only the reorder_level column changes; quantity on hand is never touched here.
+     */
+    public function updateReorderLevels(Request $request, InventoryItem $item): RedirectResponse
+    {
+        $validated = $request->validate([
+            'levels' => ['present', 'array'],
+            'levels.*' => ['nullable', 'numeric', 'min:0', 'max:999999999.999', 'decimal:0,3'],
+        ], [
+            'levels.*.numeric' => 'Enter a number.',
+            'levels.*.min' => 'The reorder level cannot be negative.',
+            'levels.*.decimal' => 'Use up to 3 decimal places.',
+        ]);
+
+        $locationIds = Location::pluck('id')->flip();
+
+        DB::transaction(function () use ($validated, $item, $locationIds) {
+            foreach ($validated['levels'] as $locationId => $level) {
+                if (! isset($locationIds[$locationId])) {
+                    continue; // ignore unknown locations
+                }
+
+                $level = ($level === null || $level === '') ? null : $level;
+
+                if ($level !== null) {
+                    // No stock row yet at this location? Create one with 0 on hand to hold the level
+                    // (insertOrIgnore is safe if two saves happen at the same time).
+                    InventoryStock::insertOrIgnore([
+                        'inventory_item_id' => $item->id,
+                        'location_id' => $locationId,
+                        'quantity_on_hand' => 0,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                InventoryStock::where('inventory_item_id', $item->id)
+                    ->where('location_id', $locationId)
+                    ->update(['reorder_level' => $level, 'updated_at' => now()]);
+            }
+        });
+
+        return back()->with('success', "Reorder levels for '{$item->name}' were saved.");
     }
 
     /** Human-readable labels for item types. */

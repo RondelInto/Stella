@@ -59,10 +59,10 @@
         <x-input-error :messages="$errors->get('unit_cost')" />
     </div>
     <div class="col-md-4">
-        <x-input-label for="reorder_level" :value="__('Reorder Level')" />
+        <x-input-label for="reorder_level" :value="__('Default Reorder Level')" />
         <x-text-input id="reorder_level" name="reorder_level" type="number" step="0.001" min="0"
                       :value="old('reorder_level', $item?->reorder_level ?? '0')" :invalid="$errors->has('reorder_level')" required />
-        <div class="form-text">{{ __('Show a low-stock warning at or below this quantity.') }}</div>
+        <div class="form-text">{{ __('Low-stock warning at or below this quantity. Each location can have its own level on the item\'s page.') }}</div>
         <x-input-error :messages="$errors->get('reorder_level')" />
     </div>
 </div>

@@ -82,7 +82,7 @@
                         <th>{{ __('Code') }}</th>
                         <th>{{ __('Item') }}</th>
                         <th>{{ __('Category') }}</th>
-                        <th class="text-end">{{ __('Reorder Level') }}</th>
+                        <th class="text-end">{{ $selected ? __('Reorder Level') : __('Default Reorder Level') }}</th>
                         @foreach ($shownLocations as $location)
                             <th class="text-end text-nowrap">{{ $shownLocations->count() > 1 ? $location->name : __('On Hand') }}</th>
                         @endforeach
@@ -97,16 +97,27 @@
                                 <div><x-item-type-badge :type="$item->item_type" /></div>
                             </td>
                             <td>{{ $item->category->name }}</td>
-                            <td class="text-end text-muted"><x-qty :value="$item->reorder_level" /></td>
+                            @php
+                                $selectedStock = $selected ? $stocks->get($item->id)?->get($selected->id) : null;
+                            @endphp
+                            <td class="text-end text-muted">
+                                <x-qty :value="$selected ? $item->reorderLevelAt($selectedStock) : $item->reorder_level" />
+                            </td>
                             @foreach ($shownLocations as $location)
                                 @php
-                                    $qty = (float) ($stocks->get($item->id)?->get($location->id) ?? 0);
-                                    $low = $qty <= (float) $item->reorder_level;
+                                    $stock = $stocks->get($item->id)?->get($location->id);
+                                    $qty = (float) ($stock?->quantity_on_hand ?? 0);
+                                    $level = $item->reorderLevelAt($stock);
+                                    $low = $qty <= (float) $level;
                                 @endphp
                                 <td class="text-end text-nowrap {{ $low ? 'text-danger fw-semibold' : '' }}">
                                     <x-qty :value="$qty" :unit="$item->unit_of_measure" />
                                     @if ($low)
                                         <i class="bi bi-exclamation-triangle-fill ms-1" title="{{ __('Low stock') }}" aria-label="{{ __('Low stock') }}"></i>
+                                    @endif
+                                    @if (! $selected && $stock?->reorder_level !== null)
+                                        {{-- This location has its own level, different from the default column. --}}
+                                        <div class="small text-muted fw-normal">{{ __('reorder at') }} <x-qty :value="$stock->reorder_level" /></div>
                                     @endif
                                 </td>
                             @endforeach

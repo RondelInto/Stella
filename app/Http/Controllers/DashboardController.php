@@ -36,19 +36,14 @@ class DashboardController extends Controller
             $locationIds = $user->accessibleLocationIds();
 
             // Active items at or below their reorder level, per accessible location
-            // (items never stocked at a location count as 0).
+            // (each location's own level, or the item's default; items never stocked count as 0).
             $stats['low_stock'] = Location::whereIn('id', $locationIds)
                 ->orderByRaw("type = 'commissary' desc")
                 ->orderBy('name')
                 ->get()
                 ->map(fn (Location $location) => [
                     'location' => $location,
-                    'count' => InventoryItem::active()->whereRaw(
-                        'COALESCE((SELECT quantity_on_hand FROM inventory_stocks s
-                                   WHERE s.inventory_item_id = inventory_items.id AND s.location_id = ?), 0)
-                         <= inventory_items.reorder_level',
-                        [$location->id]
-                    )->count(),
+                    'count' => InventoryItem::active()->lowStockAt($location->id)->count(),
                 ]);
 
             $stats['transactions_today'] = InventoryTransaction::whereIn('location_id', $locationIds)

@@ -40,23 +40,18 @@ class StockLevelController extends Controller
                 ->orWhere('item_code', 'like', "%{$search}%")))
             ->when($filters['category'] ?? null, fn ($q, $id) => $q->where('inventory_category_id', $id))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('item_type', $type))
-            // "Low stock only" works when ONE location is shown (stock <= reorder level there).
-            ->when(($filters['low'] ?? false) && $selected, fn ($q) => $q->whereRaw(
-                'COALESCE((SELECT quantity_on_hand FROM inventory_stocks s
-                           WHERE s.inventory_item_id = inventory_items.id AND s.location_id = ?), 0)
-                 <= inventory_items.reorder_level',
-                [$selected->id]
-            ))
+            // "Low stock only" works when ONE location is shown (stock <= that location's reorder level).
+            ->when(($filters['low'] ?? false) && $selected, fn ($q) => $q->lowStockAt($selected->id))
             ->orderBy('name')
             ->paginate(25)
             ->withQueryString();
 
-        // Stock for only the items on this page: [item_id][location_id] => quantity
+        // Stock rows for only the items on this page: [item_id][location_id] => InventoryStock
         $stocks = InventoryStock::whereIn('inventory_item_id', $items->pluck('id'))
             ->whereIn('location_id', $shownLocations->pluck('id'))
             ->get()
             ->groupBy('inventory_item_id')
-            ->map(fn ($rows) => $rows->pluck('quantity_on_hand', 'location_id'));
+            ->map(fn ($rows) => $rows->keyBy('location_id'));
 
         return view('inventory.stock.index', [
             'items' => $items,

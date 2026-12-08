@@ -69,4 +69,27 @@ class InventoryItem extends Model
     {
         $query->where('status', 'active');
     }
+
+    /**
+     * Items at or below their reorder level at one location (decision OQ3).
+     * The level is the location's own one if set, otherwise the item's default.
+     * Items never stocked there count as 0 on hand.
+     */
+    public function scopeLowStockAt(Builder $query, int $locationId): void
+    {
+        $query->whereRaw(
+            'COALESCE((SELECT s.quantity_on_hand FROM inventory_stocks s
+                       WHERE s.inventory_item_id = inventory_items.id AND s.location_id = ?), 0)
+             <= COALESCE((SELECT s.reorder_level FROM inventory_stocks s
+                          WHERE s.inventory_item_id = inventory_items.id AND s.location_id = ?),
+                         inventory_items.reorder_level)',
+            [$locationId, $locationId]
+        );
+    }
+
+    /** The reorder level that applies at a location: its own one, or the item's default. */
+    public function reorderLevelAt(?InventoryStock $stock): string
+    {
+        return $stock?->reorder_level ?? $this->reorder_level;
+    }
 }

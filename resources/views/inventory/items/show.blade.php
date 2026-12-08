@@ -52,8 +52,11 @@
                     <dt class="col-sm-3 text-muted fw-normal">{{ __('Unit Cost') }}</dt>
                     <dd class="col-sm-9">₱{{ number_format($item->unit_cost, 2) }}</dd>
                 @endif
-                <dt class="col-sm-3 text-muted fw-normal">{{ __('Reorder Level') }}</dt>
-                <dd class="col-sm-9 mb-0"><x-qty :value="$item->reorder_level" :unit="$item->unit_of_measure" /></dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ __('Default Reorder Level') }}</dt>
+                <dd class="col-sm-9 mb-0">
+                    <x-qty :value="$item->reorder_level" :unit="$item->unit_of_measure" />
+                    <span class="small text-muted">({{ __('used where a location has no level of its own') }})</span>
+                </dd>
             </dl>
         </div>
     </div>
@@ -63,8 +66,10 @@
     <div class="row g-3 mb-4">
         @foreach ($locations as $location)
             @php
-                $qty = (float) ($stocks->get($location->id)?->quantity_on_hand ?? 0);
-                $low = $qty <= (float) $item->reorder_level;
+                $stock = $stocks->get($location->id);
+                $qty = (float) ($stock?->quantity_on_hand ?? 0);
+                $level = $item->reorderLevelAt($stock);
+                $low = $qty <= (float) $level;
             @endphp
             <div class="col-6 col-lg-3">
                 <div class="card border-0 shadow-sm h-100">
@@ -72,6 +77,12 @@
                         <div class="small text-muted text-truncate">{{ $location->name }}</div>
                         <div class="fs-4 fw-semibold {{ $low ? 'text-danger' : '' }}">
                             <x-qty :value="$qty" :unit="$item->unit_of_measure" />
+                        </div>
+                        <div class="small text-muted">
+                            {{ __('Reorder at') }} <x-qty :value="$level" :unit="$item->unit_of_measure" />
+                            @if ($stock?->reorder_level === null)
+                                ({{ __('default') }})
+                            @endif
                         </div>
                         @if ($low)
                             <span class="badge text-bg-danger">{{ __('Low stock') }}</span>
@@ -81,6 +92,42 @@
             </div>
         @endforeach
     </div>
+
+    {{-- Per-location reorder levels (decision OQ3): Management only --}}
+    @if ($canManage)
+        <form method="POST" action="{{ route('inventory-items.reorder-levels', $item) }}" class="card border-0 shadow-sm mb-4">
+            @csrf
+            @method('PUT')
+            <div class="card-body">
+                <h3 class="h6 mb-1">{{ __('Reorder Level per Location') }}</h3>
+                <p class="small text-muted">
+                    {{ __('Stock at or below this level is flagged as low. Leave a box empty to use the default (:default).', ['default' => rtrim(rtrim($item->reorder_level, '0'), '.') ?: '0']) }}
+                </p>
+                <div class="row g-3">
+                    @foreach ($locations as $location)
+                        @php
+                            $own = $stocks->get($location->id)?->reorder_level;
+                        @endphp
+                        <div class="col-6 col-lg-3">
+                            <label for="level-{{ $location->id }}" class="form-label small">{{ $location->name }}</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.001" min="0" inputmode="decimal"
+                                       id="level-{{ $location->id }}" name="levels[{{ $location->id }}]"
+                                       value="{{ old('levels.'.$location->id, $own !== null ? rtrim(rtrim($own, '0'), '.') : '') }}"
+                                       placeholder="{{ __('Default') }}"
+                                       class="form-control @error('levels.'.$location->id) is-invalid @enderror">
+                                <span class="input-group-text">{{ $item->unit_of_measure }}</span>
+                            </div>
+                            @error('levels.'.$location->id)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <div class="card-footer bg-white text-end">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>{{ __('Save Reorder Levels') }}</button>
+            </div>
+        </form>
+    @endif
 
     {{-- Movement history (audit trail for this item) --}}
     <div class="d-flex justify-content-between align-items-center mb-2">

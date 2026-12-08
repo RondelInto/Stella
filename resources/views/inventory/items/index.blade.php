@@ -73,7 +73,7 @@
                         @if ($canManage)
                             <th class="text-end">{{ __('Unit Cost') }}</th>
                         @endif
-                        <th class="text-end">{{ __('Reorder Level') }}</th>
+                        <th class="text-end">{{ __('Default Reorder') }}</th>
                         <th>{{ __('Status') }}</th>
                     </tr>
                 </thead>
