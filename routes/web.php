@@ -18,6 +18,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalesAnalysisController;
 use App\Http\Controllers\SalesImportController;
+use App\Http\Controllers\SystemOverviewController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -233,3 +234,12 @@ Route::middleware(['auth', 'can:manage-locations'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+/*
+|--------------------------------------------------------------------------
+| Problems & Solutions (decision OQ7): Chapter 1 problems mapped to the features that address them.
+|--------------------------------------------------------------------------
+*/
+Route::get('/system-overview', SystemOverviewController::class)
+    ->middleware(['auth', 'can:view-system-overview'])
+    ->name('system-overview');

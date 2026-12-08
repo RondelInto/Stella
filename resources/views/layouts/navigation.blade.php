@@ -98,6 +98,11 @@
                         {{ __('Reports') }}
                     </x-nav-link>
                 @endcan
+                @can('view-system-overview')
+                    <x-nav-link :href="route('system-overview')" :active="request()->routeIs('system-overview')" icon="lightbulb">
+                        {{ __('Problems & Solutions') }}
+                    </x-nav-link>
+                @endcan
                 @can('view-sops')
                     <div class="sidebar-heading">{{ __('Procedures') }}</div>
                     <x-nav-link :href="route('sops.index')" :active="request()->routeIs('sops.*')" icon="journal-text">
