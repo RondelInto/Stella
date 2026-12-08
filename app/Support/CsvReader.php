@@ -8,7 +8,8 @@ use Illuminate\Support\Str;
  * Reads an uploaded CSV file that must follow one of our import templates.
  * Shared by the inventory item import and the POS sales import.
  *
- *  - The first row must be exactly the template's headers (case and spaces ignored).
+ *  - The first row must be exactly the template's headers (case and spaces ignored),
+ *    or one of the other accepted layouts passed in $otherLayouts.
  *  - The invisible BOM that Excel adds to "CSV UTF-8" files is removed.
  *  - Completely blank lines are skipped.
  *  - Row numbers match what users see in Excel (header = row 1).
@@ -16,11 +17,12 @@ use Illuminate\Support\Str;
 class CsvReader
 {
     /**
-     * @param  array<int, string>  $headers
-     * @return array{rows: array<int, array<string, string>>, raw: array<int, array<string, string>>}|array{error: string}
-     *         rows = trimmed values; raw = the values exactly as they were in the file.
+     * @param  array<int, string>  $headers  the template's headers
+     * @param  array<int, array<int, string>>  $otherLayouts  other header rows that are also accepted
+     * @return array{rows: array<int, array<string, string>>, raw: array<int, array<string, string>>, headers: array<int, string>}|array{error: string}
+     *         rows = trimmed values; raw = the values exactly as they were in the file; headers = the layout found.
      */
-    public static function read(string $path, array $headers, int $maxRows): array
+    public static function read(string $path, array $headers, int $maxRows, array $otherLayouts = []): array
     {
         $handle = fopen($path, 'r');
         if (! $handle) {
@@ -36,9 +38,12 @@ class CsvReader
             $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
             $header = array_map(fn ($h) => Str::lower(trim((string) $h)), $header);
 
-            if ($header !== $headers) {
-                return ['error' => 'The column headers do not match the template. Expected: '.implode(', ', $headers).'.'];
+            $layouts = array_merge([$headers], $otherLayouts);
+            if (! in_array($header, $layouts, true)) {
+                return ['error' => 'The column headers do not match the template. Expected: '
+                    .implode(' OR ', array_map(fn ($l) => implode(', ', $l), $layouts)).'.'];
             }
+            $headers = $header;
 
             $rows = [];
             $raw = [];
@@ -64,7 +69,7 @@ class CsvReader
                 return ['error' => 'The file has no data rows below the header.'];
             }
 
-            return ['rows' => $rows, 'raw' => $raw];
+            return ['rows' => $rows, 'raw' => $raw, 'headers' => $headers];
         } finally {
             fclose($handle);
         }

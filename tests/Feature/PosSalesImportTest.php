@@ -226,4 +226,79 @@ class PosSalesImportTest extends TestCase
         $this->assertModelMissing($free);
         $this->assertSame(1, ImportedPosSale::count());
     }
+    // ================= Split date/time layout (decided 2026-12-09) =================
+
+    private function splitCsv(string $rows): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), "csv");
+        // BOM included, as Excel writes it
+        file_put_contents($path, "\xEF\xBB\xBFreceipt_no,date,time,product_name,quantity,unit_price,discount,net_amount\n".$rows);
+
+        return new UploadedFile($path, "branch.csv", "text/csv", null, true);
+    }
+
+    public function test_split_date_and_time_layout_imports_and_matches_by_name(): void
+    {
+        $latte = $this->product("TEST Latte - Hot");
+
+        $this->upload($this->splitCsv(
+            "R-1,2026-10-10,18:54:00,TEST Latte - Hot,1,145,0.0,145.0\n"
+            ."R-2,2026-10-11,08:10:00,test  latte - hot,2,145,14.5,275.5\n"
+            ."R-2,2026-10-11,08:10:00,TEST Not In System,1,80,0,80\n"
+        ))->assertSessionHas("success");
+
+        $sales = ImportedPosSale::orderBy("id")->get();
+        $this->assertCount(3, $sales);
+        $this->assertSame("2026-10-10 18:54:00", $sales[0]->sale_datetime->format("Y-m-d H:i:s"));
+        $this->assertSame($latte->id, $sales[1]->product_id); // name match ignores case and extra spaces
+        $this->assertNull($sales[2]->product_id);              // unmatched, linked later (PI4)
+        $this->assertNull($sales[0]->pos_product_code);
+        $this->assertSame("275.50", $sales[1]->net_amount);
+
+        // Source preserved: raw_data keeps the file own columns.
+        $this->assertSame(["receipt_no", "date", "time", "product_name", "quantity", "unit_price", "discount", "net_amount"],
+            array_keys($sales[0]->raw_data));
+        $this->assertSame("2026-10-10", $sales[0]->raw_data["date"]);
+
+        $batch = SalesImportBatch::sole();
+        $this->assertSame("2026-10-10", $batch->period_start->toDateString());
+        $this->assertSame("2026-10-11", $batch->period_end->toDateString());
+    }
+
+    public function test_day_first_dates_are_read_as_day_month(): void
+    {
+        // 31/10 proves the file is day-first, so 01/11 is November 1, not January 11.
+        $this->upload($this->splitCsv(
+            "R-1,31/10/2026,09:00:00,TEST Item,1,10,0,10\n"
+            ."R-2,01/11/2026,10:30:00,TEST Item,1,10,0,10\n"
+        ))->assertSessionHas("success");
+
+        $this->assertSame(["2026-10-31", "2026-11-01"],
+            ImportedPosSale::orderBy("id")->get()->map(fn ($s) => $s->sale_datetime->toDateString())->all());
+    }
+
+    public function test_month_first_slash_dates_still_work_as_before(): void
+    {
+        $this->upload($this->csv("R1,11/03/2026 14:30,,TEST Item,1,10,,\n"))->assertSessionHas("success");
+        $this->assertSame("2026-11-03", ImportedPosSale::sole()->sale_datetime->toDateString());
+    }
+
+    public function test_mixed_day_and_month_order_is_rejected(): void
+    {
+        $this->upload($this->splitCsv(
+            "R-1,31/10/2026,09:00:00,TEST Item,1,10,0,10\n"
+            ."R-2,10/31/2026,09:00:00,TEST Item,1,10,0,10\n"
+        ));
+
+        $this->assertStringContainsString("mix day/month", session("import_errors")[0]["messages"][0]);
+        $this->assertSame(0, SalesImportBatch::count());
+    }
+
+    public function test_upload_page_shows_both_layouts(): void
+    {
+        $this->actingAs($this->admin)->get(route("sales-imports.create"))
+            ->assertOk()
+            ->assertSee("receipt_no,sale_datetime,product_code")
+            ->assertSee("receipt_no,date,time,product_name");
+    }
 }

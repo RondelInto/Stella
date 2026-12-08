@@ -89,7 +89,9 @@
                 <div class="card-body">
                     <h2 class="h6">{{ __('File format (our template)') }}</h2>
                     <p class="small text-muted">{{ __('One row = one item sold on one receipt. The first row must contain exactly these column headers:') }}</p>
-                    <p><code>{{ implode(',', $headers) }}</code></p>
+                    <p class="mb-1"><code>{{ implode(',', $headers) }}</code></p>
+                    <p class="small text-muted mb-1">{{ __('or, with the date and time in separate columns and no product code:') }}</p>
+                    <p><code>{{ implode(',', $splitHeaders) }}</code></p>
 
                     <ul class="small mb-3">
                         <li><strong>sale_datetime</strong>: <code>2026-11-03 14:30</code> {{ __('(Excel\'s 11/03/2026 14:30 also works).') }}</li>

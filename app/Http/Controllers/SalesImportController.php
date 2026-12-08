@@ -46,6 +46,7 @@ class SalesImportController extends Controller
         return view('sales-imports.create', [
             'locations' => Location::orderBy('type')->orderBy('name')->get(),
             'headers' => PosSalesImporter::HEADERS,
+            'splitHeaders' => PosSalesImporter::SPLIT_DATE_HEADERS,
             'maxRows' => PosSalesImporter::MAX_ROWS,
         ]);
     }

@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  *
  * The owner's real POS export format is not known yet, so this reads OUR template (decision PI1).
  * When the real file arrives, only HEADERS / the column mapping in this class should need to change.
+ * A second layout (SPLIT_DATE_HEADERS: separate date and time, no product code) is also accepted.
  *
  * Team decisions:
  *  - PI2: one row = one item sold on one receipt.
@@ -37,6 +38,15 @@ class PosSalesImporter
         'quantity', 'unit_price', 'discount', 'net_amount',
     ];
 
+    /**
+     * Second accepted layout (the team's POS sales files, decided 2026-12-09):
+     * date and time in separate columns and no product code, so products are matched by name.
+     */
+    public const SPLIT_DATE_HEADERS = [
+        'receipt_no', 'date', 'time', 'product_name',
+        'quantity', 'unit_price', 'discount', 'net_amount',
+    ];
+
     public const MAX_ROWS = 20000;
 
     /** Accepted date-time formats: our template's format plus Excel's usual US-style display. */
@@ -46,6 +56,16 @@ class PosSalesImporter
         'm/d/Y g:i:s A', 'm/d/Y g:i A',
     ];
 
+    /**
+     * Used instead of DATE_FORMATS when the file writes dates day-first (e.g. 31/10/2026),
+     * which Excel does on computers set to a day/month region.
+     */
+    public const DAY_FIRST_DATE_FORMATS = [
+        'Y-m-d H:i:s', 'Y-m-d H:i',
+        'd/m/Y H:i:s', 'd/m/Y H:i',
+        'd/m/Y g:i:s A', 'd/m/Y g:i A',
+    ];
+
     private const INSERT_CHUNK = 500;
 
     /**
@@ -53,9 +73,27 @@ class PosSalesImporter
      */
     public function import(string $path, string $fileName, Location $location, User $user): array
     {
-        $csv = CsvReader::read($path, self::HEADERS, self::MAX_ROWS);
+        $csv = CsvReader::read($path, self::HEADERS, self::MAX_ROWS, [self::SPLIT_DATE_HEADERS]);
         if (isset($csv['error'])) {
             return $this->fail([['row' => 1, 'receipt_no' => '', 'messages' => [$csv['error']]]]);
+        }
+
+        // Bring the split-date layout into the template's shape. raw_data still keeps the original columns.
+        if ($csv['headers'] === self::SPLIT_DATE_HEADERS) {
+            foreach ($csv['rows'] as $n => $row) {
+                $csv['rows'][$n] = [
+                    'receipt_no' => $row['receipt_no'],
+                    'sale_datetime' => trim($row['date'].' '.$row['time']),
+                    'product_code' => '',
+                ] + $row;
+            }
+        }
+
+        $dayFirst = $this->detectDayFirst(array_column($csv['rows'], 'sale_datetime'));
+        if ($dayFirst === null) {
+            return $this->fail([['row' => 1, 'receipt_no' => '', 'messages' => [
+                'The dates mix day/month (e.g. 31/10/2026) and month/day (e.g. 10/31/2026) order. Use one order for the whole file, preferably YYYY-MM-DD.',
+            ]]]);
         }
 
         [$byCode, $byName] = $this->productLookups();
@@ -75,7 +113,7 @@ class PosSalesImporter
             $saleAt = null;
             if ($row['sale_datetime'] === '') {
                 $messages[] = 'The sale date and time is required.';
-            } elseif (! $saleAt = $this->parseDateTime($row['sale_datetime'])) {
+            } elseif (! $saleAt = $this->parseDateTime($row['sale_datetime'], $dayFirst)) {
                 $messages[] = "The sale date \"{$row['sale_datetime']}\" is not valid. Use YYYY-MM-DD HH:MM, e.g. 2026-11-03 14:30.";
             } elseif ($saleAt->greaterThan($now)) {
                 $messages[] = 'The sale date is in the future.';
@@ -197,9 +235,31 @@ class PosSalesImporter
         ];
     }
 
-    private function parseDateTime(string $value): ?CarbonImmutable
+    /**
+     * Slash dates are month/day (Excel's US display) unless some date in the file can only be
+     * day/month, such as 31/10/2026. Returns true = day-first, false = month-first,
+     * null = the file contains both kinds, so the order cannot be known.
+     *
+     * @param  array<int, string>  $values
+     */
+    private function detectDayFirst(array $values): ?bool
     {
-        foreach (self::DATE_FORMATS as $format) {
+        $dayFirst = false;
+        $monthFirst = false;
+
+        foreach ($values as $value) {
+            if (preg_match('#^(\d{1,2})/(\d{1,2})/\d{4}#', $value, $m)) {
+                $dayFirst = $dayFirst || (int) $m[1] > 12;
+                $monthFirst = $monthFirst || (int) $m[2] > 12;
+            }
+        }
+
+        return ($dayFirst && $monthFirst) ? null : $dayFirst;
+    }
+
+    private function parseDateTime(string $value, bool $dayFirst = false): ?CarbonImmutable
+    {
+        foreach ($dayFirst ? self::DAY_FIRST_DATE_FORMATS : self::DATE_FORMATS as $format) {
             $date = \DateTimeImmutable::createFromFormat('!'.$format, $value);
             $problems = \DateTimeImmutable::getLastErrors();
 
