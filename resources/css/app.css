@@ -7,11 +7,55 @@
 @import 'bootstrap-icons/font/bootstrap-icons.min.css';
 
 :root {
-    /* Brand colors (change here to re-theme the whole app) */
-    --sc-brand: #9a3412;          /* warm brown-orange, white text passes WCAG AA */
-    --sc-brand-hover: #7c2d12;
-    --sc-sidebar-bg: #1f2937;
-    --sc-sidebar-text: #d1d5db;
+    /* Stella's Cuisine brand palette */
+    --green-50: #edf1ec;
+    --green-100: #d5dfd4;
+    --green-200: #acbfa9;
+    --green-300: #809d7b;
+    --green-400: #4b7344;
+    --green-500: #184c0f;
+    --green-600: #14410d;
+    --green-700: #10340a;
+    --green-800: #0c2608;
+    --green-900: #081805;
+    --green-950: #050f03;
+    --yellow-50: #fffaeb;
+    --yellow-100: #fff3d1;
+    --yellow-200: #fee8a4;
+    --yellow-300: #fedb74;
+    --yellow-400: #fdcc3a;
+    --yellow-500: #fdbe02;
+    --yellow-600: #d7a202;
+    --yellow-700: #ac8101;
+    --yellow-800: #7e5f01;
+    --yellow-900: #513d01;
+    --yellow-950: #332600;
+    --neutral-50: #fffdf7;
+    --neutral-100: #f2f0e9;
+    --neutral-200: #e0ded7;
+    --neutral-300: #c6c3bc;
+    --neutral-400: #a29f98;
+    --neutral-500: #7f7c74;
+    --neutral-600: #646159;
+    --neutral-700: #4e4b42;
+    --neutral-800: #38342c;
+    --neutral-900: #2b261c;
+    --neutral-950: #221e15;
+    --cream: #fcf0ce;
+    --success: #4b7344;
+    --success-bg: #edf1ec;
+    --warning: #ac8101;
+    --warning-bg: #fff3d1;
+    --danger: #b42318;
+    --danger-bg: #fdecea;
+    --info: #1d5fa8;
+    --info-bg: #e8f0fa;
+
+    /* Existing app aliases */
+    --sc-brand: var(--green-500);
+    --sc-brand-hover: var(--green-700);
+    --sc-sidebar-bg: var(--green-500);
+    --sc-sidebar-text: var(--green-100);
     --sc-sidebar-active: #ffffff;
     --sc-sidebar-width: 250px;
     --sc-body-bg: #f5f6f8;
@@ -57,16 +101,19 @@ body {
     background-color: rgba(255, 255, 255, .08);
 }
 
+/* The sidebar is now the brand green itself, so the current page uses a darker green
+   plus a brand-yellow bar to stay visible. */
 .app-sidebar .nav-link.active {
     color: var(--sc-sidebar-active);
-    background-color: var(--sc-brand);
+    background-color: var(--green-700);
+    box-shadow: inset 3px 0 0 var(--yellow-500);
 }
 
 .app-sidebar .sidebar-heading {
     font-size: .7rem;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #9ca3af;
+    color: var(--green-200); /* 5.2:1 on the green sidebar (gray was below 4.5:1) */
     padding: 1rem .75rem .25rem;
 }
 
