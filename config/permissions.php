@@ -55,6 +55,9 @@ return [
     'manage-sops' => ['admin'],
     'view-sops' => ['admin', 'branch_manager', 'commissary_staff', 'branch_staff'], // only SOPs assigned to their role
 
+    // ---- KPIs on the Dashboard (decision OQ9 = A) ----
+    'view-kpis' => ['admin', 'branch_manager'], // managers: own branch, no peso values; sales KPIs also need view-sales-analysis
+
     // ---- Reports ----
     'view-all-reports' => ['admin'],                       // centralized, all locations
     'view-branch-reports' => ['admin', 'branch_manager'],  // own branch only for managers

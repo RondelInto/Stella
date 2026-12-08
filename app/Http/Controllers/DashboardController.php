@@ -9,7 +9,11 @@ use App\Models\ProductionRecord;
 use App\Models\SopRecord;
 use App\Models\StockTransfer;
 use App\Models\User;
+use App\Services\KpiService;
+use App\Support\Charts;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -18,10 +22,76 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    /** KPI periods offered on the Dashboard, in days (ending today). */
+    public const KPI_PERIODS = [7, 30, 90];
+
+    public function __invoke(Request $request, KpiService $kpis): View
     {
         $user = $request->user();
         $stats = [];
+        $kpi = null;
+
+        // KPIs (decisions OQ8 = B, OQ9 = A): Management sees any location; Branch Managers only their own.
+        if ($user->can('view-kpis')) {
+            $filters = $request->validate([
+                'period' => ['nullable', 'integer', Rule::in(self::KPI_PERIODS)],
+                'kpi_location' => ['nullable', 'integer', 'exists:locations,id'],
+            ]);
+
+            $days = (int) ($filters['period'] ?? 30);
+            $to = today();
+            $from = today()->subDays($days - 1);
+
+            $allowed = $user->accessibleLocationIds();
+            $selected = null;
+            if (! empty($filters['kpi_location'])) {
+                // Server-side check: a manager cannot ask for another branch by editing the URL.
+                abort_unless(in_array((int) $filters['kpi_location'], $allowed, true), 403);
+                $selected = Location::find($filters['kpi_location']);
+            }
+            $locationIds = $selected ? [$selected->id] : $allowed;
+
+            $kpi = [
+                'days' => $days,
+                'from' => $from,
+                'to' => $to,
+                'selected' => $selected,
+                'locations' => $user->isManagement() ? Location::orderByRaw("type = 'commissary' desc")->orderBy('name')->get() : collect(),
+                'inventory' => $kpis->inventory($locationIds, $from, $to),
+                'show_production' => Location::whereIn('id', $locationIds)->where('type', Location::TYPE_COMMISSARY)->exists(),
+                // Sales are in pesos and Management-only (Security Plan), so managers never get them.
+                'sales' => $user->can('view-sales-analysis')
+                    ? $kpis->sales(
+                        Location::whereIn('id', $locationIds)->where('type', Location::TYPE_BRANCH)->pluck('id')->all(),
+                        $from, $to)
+                    : null,
+            ];
+
+            // Charts (decision OQ10 = A). Each location keeps one colour everywhere (by id order).
+            $slot = Location::orderBy('id')->pluck('id')->flip();
+
+            $movements = $kpis->movementsPerLocation($locationIds, $from, $to);
+            $kpi['movements'] = $movements;
+            $kpi['movement_chart'] = $movements->isEmpty() ? null : Charts::bar(
+                $movements->pluck('name')->all(),
+                [
+                    ['label' => __('Stock in'), 'data' => $movements->pluck('in')->all(), 'slot' => 0],
+                    ['label' => __('Stock out'), 'data' => $movements->pluck('out')->all(), 'slot' => 1],
+                ],
+                __('Movements recorded'),
+            );
+
+            $kpi['sales_chart'] = null;
+            if ($kpi['sales'] !== null && $kpi['sales']['receipts'] > 0) {
+                $daily = $kpis->dailySales(
+                    Location::whereIn('id', $locationIds)->where('type', Location::TYPE_BRANCH)->pluck('id')->all(), $from, $to);
+                $kpi['sales_chart'] = Charts::line(
+                    array_map(fn ($d) => Carbon::parse($d)->format('M d'), $daily['days']),
+                    array_map(fn ($s) => ['label' => $s['name'], 'data' => $s['data'], 'slot' => $slot[$s['location_id']]], $daily['series']),
+                    __('Net sales (₱)'),
+                );
+            }
+        }
 
         if ($user->can('manage-users')) {
             $stats['employees'] = [
@@ -82,6 +152,6 @@ class DashboardController extends Controller
             ];
         }
 
-        return view('dashboard', compact('stats'));
+        return view('dashboard', compact('stats', 'kpi'));
     }
 }

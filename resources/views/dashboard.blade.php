@@ -22,6 +22,10 @@
         </p>
     </div>
 
+    @if ($kpi)
+        @include('dashboard._kpis')
+    @endif
+
     @isset($stats['low_stock'])
         <h3 class="h6 text-uppercase text-muted small">{{ __('Inventory') }}</h3>
         <div class="row g-3 mb-4">

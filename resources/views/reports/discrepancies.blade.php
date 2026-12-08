@@ -14,6 +14,33 @@
         'extraFilters' => $locationFilter,
     ])
 
+    {{-- Chart (decision OQ10 = A): the same numbers are in the summary table below. Hidden when printing. --}}
+    @if ($summary->isNotEmpty())
+        @php
+            $discrepancyChart = \App\Support\Charts::bar(
+                $summary->map(fn ($s) => $s->location->name)->all(),
+                [
+                    ['label' => __('Stock count lines'), 'data' => $summary->pluck('count_lines')->all(), 'slot' => 0],
+                    ['label' => __('Transfer lines'), 'data' => $summary->pluck('transfer_lines')->all(), 'slot' => 1],
+                ],
+                __('Discrepancy lines'),
+                stacked: true,
+            );
+        @endphp
+        <div class="card border-0 shadow-sm mb-3 d-print-none">
+            <div class="card-body">
+                <h2 class="h6 mb-2">{{ __('Discrepancies per Location') }}</h2>
+                <div style="height: 240px">
+                    <canvas data-chart="{{ json_encode($discrepancyChart) }}" role="img"
+                            aria-label="{{ __('Stacked bar chart of discrepancy lines per location. The same numbers are in the summary table.') }}"></canvas>
+                </div>
+            </div>
+        </div>
+        @push('scripts')
+            @vite('resources/js/charts.js')
+        @endpush
+    @endif
+
     {{-- Summary per location --}}
     <h2 class="h6 text-uppercase text-muted small">{{ __('Summary by Location') }}</h2>
     <div class="card border-0 shadow-sm mb-4">
