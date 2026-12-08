@@ -214,14 +214,12 @@ class StockTransferTest extends TestCase
         $this->assertSame(0, InventoryTransaction::where('transaction_type', 'transfer_out')->count());
     }
 
-    public function test_released_transfer_cannot_be_edited_or_cancelled(): void
+    public function test_released_transfer_cannot_be_edited(): void
     {
         $transfer = $this->createTransfer();
         $this->actingAs($this->commissaryStaff)->post(route('stock-transfers.release', $transfer));
 
         $this->actingAs($this->commissaryStaff)->get(route('stock-transfers.edit', $transfer))->assertForbidden();
-        $this->actingAs($this->commissaryStaff)->post(route('stock-transfers.cancel', $transfer))->assertForbidden();
-        $this->actingAs($this->admin)->post(route('stock-transfers.cancel', $transfer))->assertForbidden();
     }
 
     // ================= Receive =================
@@ -333,6 +331,64 @@ class StockTransferTest extends TestCase
         $this->assertSame(StockTransfer::STATUS_CANCELLED, $transfer->status);
         $this->assertStringContainsString('Cancelled: TEST duplicate', $transfer->remarks);
         $this->assertSame('20.000', $this->qty($this->flour, $this->commissary));
+    }
+
+    // Decision T2 changed on 2026-12-08: a released transfer can be cancelled; stock goes back.
+    public function test_released_transfer_cancel_returns_stock_to_source(): void
+    {
+        $transfer = $this->createTransfer();
+        $this->actingAs($this->commissaryStaff)->post(route('stock-transfers.release', $transfer));
+        $this->assertSame('15.000', $this->qty($this->flour, $this->commissary));
+
+        $this->actingAs($this->commissaryStaff)
+            ->post(route('stock-transfers.cancel', $transfer), ['reason' => 'TEST truck broke down, goods brought back'])
+            ->assertSessionHas('success');
+
+        $transfer->refresh();
+        $this->assertSame(StockTransfer::STATUS_CANCELLED, $transfer->status);
+        $this->assertStringContainsString('Cancelled: TEST truck broke down', $transfer->remarks);
+        $this->assertSame('20.000', $this->qty($this->flour, $this->commissary));
+        $this->assertSame('0.000', $this->qty($this->flour, $this->branch));
+
+        // The return is visible in the audit trail, linked to the transfer and to who did it.
+        $return = InventoryTransaction::where('transaction_type', 'transfer_in')
+            ->where('location_id', $this->commissary->id)
+            ->where('inventory_item_id', $this->flour->id)->sole();
+        $this->assertSame($transfer->id, $return->stock_transfer_id);
+        $this->assertSame($this->commissaryStaff->id, $return->user_id);
+        $this->assertStringContainsString('cancelled after release', $return->remarks);
+    }
+
+    public function test_released_transfer_cancel_requires_reason(): void
+    {
+        $transfer = $this->createTransfer();
+        $this->actingAs($this->commissaryStaff)->post(route('stock-transfers.release', $transfer));
+
+        $this->actingAs($this->admin)->post(route('stock-transfers.cancel', $transfer), ['reason' => ''])
+            ->assertSessionHasErrors('reason');
+
+        $this->assertSame(StockTransfer::STATUS_RELEASED, $transfer->fresh()->status);
+        $this->assertSame('15.000', $this->qty($this->flour, $this->commissary));
+    }
+
+    public function test_received_transfer_cannot_be_cancelled(): void
+    {
+        $transfer = $this->createTransfer();
+        $this->actingAs($this->commissaryStaff)->post(route('stock-transfers.release', $transfer));
+        $this->receiveAll($transfer->fresh(), $this->branchStaff);
+        $this->assertSame(StockTransfer::STATUS_RECEIVED, $transfer->fresh()->status);
+
+        $this->actingAs($this->admin)->post(route('stock-transfers.cancel', $transfer), ['reason' => 'TEST'])
+            ->assertForbidden();
+    }
+
+    public function test_branch_cannot_cancel_released_transfer(): void
+    {
+        $transfer = $this->createTransfer();
+        $this->actingAs($this->commissaryStaff)->post(route('stock-transfers.release', $transfer));
+
+        $this->actingAs($this->branchStaff)->post(route('stock-transfers.cancel', $transfer), ['reason' => 'TEST'])
+            ->assertForbidden();
     }
 
     public function test_branch_staff_cannot_cancel(): void

@@ -134,11 +134,37 @@ class StockTransferService
         });
     }
 
-    /** CANCEL: only while pending, so no stock has moved (decision T2). */
-    public function cancel(StockTransfer $transfer, ?string $reason): void
+    /**
+     * CANCEL (decision T2, changed 2026-12-08):
+     * - Pending: nothing has moved, so only the status changes.
+     * - Released (in transit): every item goes back to the source location as a transfer_in,
+     *   so the audit trail shows the stock returning. A reason is required for this case.
+     * A received transfer can never be cancelled.
+     */
+    public function cancel(StockTransfer $transfer, ?string $reason, ?User $cancelledBy = null): void
     {
-        DB::transaction(function () use ($transfer, $reason) {
-            $locked = $this->lockWithStatus($transfer, StockTransfer::STATUS_PENDING);
+        DB::transaction(function () use ($transfer, $reason, $cancelledBy) {
+            $locked = $this->lockWithStatus($transfer, [StockTransfer::STATUS_PENDING, StockTransfer::STATUS_RELEASED]);
+
+            if ($locked->isReleased()) {
+                if (trim((string) $reason) === '' || ! $cancelledBy) {
+                    throw new RuntimeException('A reason is required to cancel a released transfer.');
+                }
+
+                $locked->load(['details.inventoryItem', 'sourceLocation']);
+
+                foreach ($locked->details as $detail) {
+                    $this->inventory->record(
+                        $detail->inventoryItem,
+                        $locked->sourceLocation,
+                        InventoryTransaction::TRANSFER_IN,
+                        $detail->quantity_sent,
+                        $cancelledBy,
+                        remarks: "{$locked->reference_no} cancelled after release, returned: {$reason}",
+                        links: ['stock_transfer_id' => $locked->id],
+                    );
+                }
+            }
 
             $locked->update([
                 'status' => StockTransfer::STATUS_CANCELLED,
@@ -148,11 +174,11 @@ class StockTransferService
     }
 
     /** Lock the transfer row and make sure it is still in the expected status (prevents double-clicks). */
-    private function lockWithStatus(StockTransfer $transfer, string $expected): StockTransfer
+    private function lockWithStatus(StockTransfer $transfer, string|array $expected): StockTransfer
     {
         $locked = StockTransfer::lockForUpdate()->findOrFail($transfer->id);
 
-        if ($locked->status !== $expected) {
+        if (! in_array($locked->status, (array) $expected, true)) {
             throw new RuntimeException("Transfer {$locked->reference_no} is already {$locked->status}.");
         }
 

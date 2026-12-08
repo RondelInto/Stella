@@ -200,15 +200,23 @@ class StockTransferController extends Controller
     {
         Gate::authorize('cancel', $transfer);
 
-        $validated = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+        $wasReleased = $transfer->isReleased();
+
+        // A released transfer puts stock back, so the reason is required (decision T2).
+        $validated = $request->validate(
+            ['reason' => [$wasReleased ? 'required' : 'nullable', 'string', 'max:255']],
+            ['reason.required' => 'Give a reason for cancelling a transfer that was already released.'],
+        );
 
         try {
-            $this->transfers->cancel($transfer, $validated['reason'] ?? null);
+            $this->transfers->cancel($transfer, $validated['reason'] ?? null, $request->user());
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Transfer {$transfer->reference_no} was cancelled. No stock was moved.");
+        return back()->with('success', $wasReleased
+            ? "Transfer {$transfer->reference_no} was cancelled. All items were returned to {$transfer->sourceLocation->name} stock."
+            : "Transfer {$transfer->reference_no} was cancelled. No stock was moved.");
     }
 
     /** Printable transfer slip with signature lines (decision T6). */

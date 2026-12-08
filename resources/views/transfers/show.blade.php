@@ -37,7 +37,7 @@
                     @endcan
                     @can('release', $transfer)
                         <form method="POST" action="{{ route('stock-transfers.release', $transfer) }}"
-                              data-confirm="{{ __('Release this transfer? The items will be deducted from commissary stock. A released transfer cannot be cancelled.') }}">
+                              data-confirm="{{ __('Release this transfer? The items will be deducted from commissary stock. If it has to be cancelled later, the items are returned to commissary stock.') }}">
                             @csrf
                             <button type="submit" class="btn btn-primary"><i class="bi bi-truck me-1"></i>{{ __('Release') }}</button>
                         </form>
@@ -206,7 +206,8 @@
 
     {{-- Cancel modal --}}
     @can('cancel', $transfer)
-        <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+        <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true"
+             data-show-on-load="{{ $errors->has('reason') ? 'true' : 'false' }}">
             <div class="modal-dialog modal-dialog-centered">
                 <form method="POST" action="{{ route('stock-transfers.cancel', $transfer) }}" class="modal-content">
                     @csrf
@@ -215,9 +216,20 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="small text-muted">{{ __('No stock has been moved yet, so nothing needs to be reversed.') }}</p>
-                        <label for="reason" class="form-label">{{ __('Reason (optional)') }}</label>
-                        <input type="text" id="reason" name="reason" maxlength="255" class="form-control">
+                        @if ($transfer->isReleased())
+                            <div class="alert alert-warning small">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                {{ __('This transfer was already released. Cancelling returns every item to :source stock. Only do this if the goods really came back. If they were spoiled or lost on the way, let the branch receive the real amount instead, so the loss is recorded.', ['source' => $transfer->sourceLocation->name]) }}
+                            </div>
+                            <label for="reason" class="form-label">{{ __('Reason (required)') }}</label>
+                            <input type="text" id="reason" name="reason" maxlength="255" required
+                                   class="form-control @error('reason') is-invalid @enderror" value="{{ old('reason') }}">
+                            @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        @else
+                            <p class="small text-muted">{{ __('No stock has been moved yet, so nothing needs to be reversed.') }}</p>
+                            <label for="reason" class="form-label">{{ __('Reason (optional)') }}</label>
+                            <input type="text" id="reason" name="reason" maxlength="255" class="form-control">
+                        @endif
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ __('Keep Transfer') }}</button>

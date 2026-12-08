@@ -44,10 +44,13 @@ class StockTransferPolicy
             && $user->location_id === $transfer->destination_location_id;
     }
 
-    /** Pending only (decision T2). Management anywhere; commissary staff at the source. */
+    /**
+     * Pending or released (decision T2, changed 2026-12-08); never once received.
+     * Management anywhere; commissary staff at the source.
+     */
     public function cancel(User $user, StockTransfer $transfer): bool
     {
-        return $transfer->isPending()
+        return ($transfer->isPending() || $transfer->isReleased())
             && $user->can('cancel-stock-transfers')
             && ($user->isManagement() || $user->location_id === $transfer->source_location_id);
     }
