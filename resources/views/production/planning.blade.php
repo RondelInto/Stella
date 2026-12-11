@@ -53,16 +53,16 @@
                         <tr>
                             <td class="fw-semibold">{{ $product->pos_product_name }}</td>
                             @foreach ($locations as $location)
-                                <td class="text-end"><x-qty :value="$row[$location->id] ?? 0" /></td>
+                                <td class="text-end"><x-qty :value="$row[$location->id] ?? 0" :whole="true" /></td>
                             @endforeach
                             @if ($locations->count() > 1)
-                                <td class="text-end fw-semibold"><x-qty :value="$total" :unit="$unit" /></td>
+                                <td class="text-end fw-semibold"><x-qty :value="$total" :unit="$unit" :whole="true" /></td>
                             @endif
-                            <td class="text-end"><x-qty :value="$produced[$product->id] ?? 0" :unit="$unit" /></td>
+                            <td class="text-end"><x-qty :value="$produced[$product->id] ?? 0" :unit="$unit" :whole="true" /></td>
                             @if ($forecastDates)
                                 <td class="text-end text-primary">
                                     @if ($forecast->has($product->id))
-                                        <x-qty :value="$forecast[$product->id]" :unit="$unit" />
+                                        <x-qty :value="$forecast[$product->id]" :unit="$unit" :whole="true" />
                                     @else
                                         <span class="text-muted">—</span>
                                     @endif
@@ -82,6 +82,7 @@
     </div>
 
     <p class="small text-muted mt-2">
+        {{ __('Quantities are rounded to whole units.') }}
         {{ __('Remaining quantities are current stock on hand. For accurate leftovers, complete the closing stock count at each location first.') }}
         @unless ($seesAllLocations)
             {{ __('You see your own branch only.') }}
