@@ -16,8 +16,16 @@
 
         <div class="mb-3">
             <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" type="password" name="password"
-                          :invalid="$errors->has('password')" required autocomplete="current-password" />
+            <div class="input-group password-group">
+                <x-text-input id="password" type="password" name="password"
+                              :invalid="$errors->has('password')" required autocomplete="current-password" />
+                <button type="button" class="btn password-toggle" data-password-toggle="#password"
+                        aria-label="{{ __('Show password') }}" title="{{ __('Show password') }}"
+                        data-label-show="{{ __('Show password') }}" data-label-hide="{{ __('Hide password') }}"
+                        aria-pressed="false">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+            </div>
             <x-input-error :messages="$errors->get('password')" />
         </div>
 

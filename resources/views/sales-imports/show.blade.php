@@ -80,6 +80,10 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($products->hasPages())
+            <div class="card-footer bg-white">{{ $products->links() }}</div>
+        @endif
     </div>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">

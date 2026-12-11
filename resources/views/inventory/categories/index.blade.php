@@ -50,5 +50,9 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($categories->hasPages())
+            <div class="card-footer bg-white">{{ $categories->links() }}</div>
+        @endif
     </div>
 </x-app-layout>
