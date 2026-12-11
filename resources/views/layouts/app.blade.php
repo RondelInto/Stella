@@ -7,6 +7,7 @@
 
     <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
 
+    @include('layouts.partials.theme-script')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{-- Page-specific scripts, e.g. @push('scripts') @vite('resources/js/charts.js') @endpush --}}
     @stack('scripts')
@@ -17,7 +18,7 @@
 
     <div class="app-main d-flex flex-column min-vh-100">
         {{-- Top navigation bar --}}
-        <nav class="navbar bg-white border-bottom px-3 sticky-top">
+        <nav class="navbar app-topbar border-bottom px-3 sticky-top">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-outline-secondary d-lg-none" type="button"
                         data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
@@ -28,6 +29,9 @@
                     <h1 class="h5 mb-0">{{ $header }}</h1>
                 @endisset
             </div>
+
+            <div class="d-flex align-items-center gap-1">
+            <x-theme-toggle />
 
             <div class="dropdown">
                 <button class="btn btn-link text-decoration-none text-body dropdown-toggle d-flex align-items-center gap-2"
@@ -52,6 +56,7 @@
                     </li>
                 </ul>
             </div>
+            </div>
         </nav>
 
         {{-- Page content --}}
@@ -73,7 +78,7 @@
             {{ $slot }}
         </main>
 
-        <footer class="text-center text-muted small py-3 border-top bg-white">
+        <footer class="app-footer text-center text-muted small py-3 border-top">
             &copy; {{ date('Y') }} {{ config('app.name') }}
         </footer>
     </div>

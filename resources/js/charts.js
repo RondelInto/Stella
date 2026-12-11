@@ -11,8 +11,36 @@ import Chart from 'chart.js/auto';
 
 const charts = new Map();
 
+/**
+ * Axis text, grid lines and the gap between bars follow the current theme (light/dark), using the
+ * --sc-chart-* tokens in app.css. Series colours from the server are left as they are.
+ */
+function applyTheme(config) {
+    const css = getComputedStyle(document.documentElement);
+    const text = css.getPropertyValue('--sc-chart-text').trim();
+    const grid = css.getPropertyValue('--sc-chart-grid').trim();
+    const surface = css.getPropertyValue('--sc-surface').trim();
+    if (!text) return;
+
+    const legendLabels = config.options?.plugins?.legend?.labels;
+    if (legendLabels) legendLabels.color = text;
+
+    Object.values(config.options?.scales ?? {}).forEach((scale) => {
+        scale.ticks = { ...scale.ticks, color: text };
+        if (scale.title) scale.title.color = text;
+        if (scale.grid && scale.grid.display !== false) scale.grid.color = grid;
+    });
+
+    (config.data?.datasets ?? []).forEach((dataset) => {
+        if (typeof dataset.borderColor === 'string' && dataset.borderColor.toLowerCase() === '#ffffff') {
+            dataset.borderColor = surface;
+        }
+    });
+}
+
 function draw(canvas) {
     const config = JSON.parse(canvas.dataset.chart);
+    applyTheme(config);
 
     config.options ??= {};
     config.options.maintainAspectRatio = false;
@@ -31,6 +59,11 @@ function draw(canvas) {
     charts.get(canvas)?.destroy();
     charts.set(canvas, new Chart(canvas, config));
 }
+
+// Redraw with the new colours when the user switches between light and dark.
+document.addEventListener('sc:themechange', () => {
+    charts.forEach((chart, canvas) => draw(canvas));
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('canvas[data-chart]').forEach(draw);

@@ -102,7 +102,7 @@ class SalesImportController extends Controller
             ->groupBy('imported_pos_sales.product_id', 'products.pos_product_name',
                 DB::raw('CASE WHEN imported_pos_sales.product_id IS NULL THEN imported_pos_sales.pos_product_name END'))
             ->orderByDesc('net')
-            ->get();
+            ->paginate(25);
 
         return view('sales-imports.show', compact('batch', 'totals', 'products'));
     }

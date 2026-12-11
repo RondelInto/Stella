@@ -16,7 +16,7 @@ class InventoryCategoryController extends Controller
 {
     public function index(): View
     {
-        $categories = InventoryCategory::withCount('inventoryItems')->orderBy('name')->get();
+        $categories = InventoryCategory::withCount('inventoryItems')->orderBy('name')->paginate(20);
 
         return view('inventory.categories.index', compact('categories'));
     }
