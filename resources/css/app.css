@@ -452,6 +452,25 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--sc-text-stro
 }
 [data-bs-theme="dark"] .auth-card { border: 1px solid var(--sc-border); }
 
+/* Show/hide password button: looks like part of the field, not a separate button. */
+.password-group .password-toggle {
+    color: var(--sc-text-muted);
+    background-color: var(--sc-surface);
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-left: 0;
+}
+.password-group .password-toggle:hover,
+.password-group .password-toggle[aria-pressed="true"] { color: var(--sc-brand-text); }
+.password-group .form-control { border-right: 0; }
+.password-group .form-control.is-invalid,
+.password-group .form-control.is-invalid ~ .password-toggle { border-color: var(--bs-form-invalid-border-color); }
+.password-group:focus-within .form-control,
+.password-group:focus-within .password-toggle { border-color: var(--green-300); }
+.password-group:focus-within { border-radius: var(--bs-border-radius); box-shadow: 0 0 0 .25rem var(--sc-focus-ring); }
+.password-group .form-control:focus { box-shadow: none; }
+/* Hide the browser's own reveal button (Edge) so there is only one eye. */
+.password-group input::-ms-reveal { display: none; }
+
 .auth-theme-toggle { z-index: 2; }
 .auth-theme-toggle .btn {
     color: #fff !important;

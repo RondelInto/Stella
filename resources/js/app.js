@@ -71,6 +71,27 @@ document.addEventListener('DOMContentLoaded', () => {
         bootstrap.Modal.getOrCreateInstance(el).show();
     });
 
+    // Show/hide password: <button type="button" data-password-toggle="#password"><i class="bi bi-eye"></i></button>
+    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        const input = document.querySelector(button.dataset.passwordToggle);
+        const icon = button.querySelector('i');
+        if (!input) return;
+
+        button.addEventListener('click', () => {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon?.classList.toggle('bi-eye', !show);
+            icon?.classList.toggle('bi-eye-slash', show);
+            const label = show ? button.dataset.labelHide : button.dataset.labelShow;
+            if (label) {
+                button.setAttribute('aria-label', label);
+                button.title = label;
+            }
+            button.setAttribute('aria-pressed', show ? 'true' : 'false');
+            input.focus();
+        });
+    });
+
     // Confirmation dialog for important actions:
     // <form data-confirm="Are you sure?"> ... </form>
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
