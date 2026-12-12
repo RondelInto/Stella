@@ -10,7 +10,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2">
     <div>
-        <h3 class="h6 text-uppercase text-muted small mb-0">{{ __('Key Performance Indicators') }}</h3>
+        <h3 class="h6 text-uppercase text-muted small mb-0 section-title">{{ __('Key Performance Indicators') }}</h3>
         <div class="small text-muted">
             {{ $kpi['selected']?->name ?? (Auth::user()->isManagement() ? __('All locations') : Auth::user()->location?->name) }}
             · {{ $periodLabel }}
@@ -38,9 +38,9 @@
 @if ($sales !== null)
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card kpi-card kpi-card--green border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="text-muted small">{{ __('Net Sales') }}</div>
+                    <div class="text-muted small"><i class="bi bi-cash-stack kpi-icon" aria-hidden="true"></i>{{ __('Net Sales') }}</div>
                     <div class="fs-4 fw-semibold">₱{{ number_format($sales['net'], 2) }}</div>
                     @if ($sales['net_change_percent'] !== null)
                         <div class="small {{ $sales['net_change_percent'] >= 0 ? 'text-success' : 'text-danger' }}">
@@ -52,26 +52,26 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card kpi-card kpi-card--blue border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="text-muted small">{{ __('Receipts') }}</div>
+                    <div class="text-muted small"><i class="bi bi-receipt kpi-icon" aria-hidden="true"></i>{{ __('Receipts') }}</div>
                     <div class="fs-4 fw-semibold">{{ number_format($sales['receipts']) }}</div>
                     <div class="small text-muted">{{ __('previous period: :n', ['n' => number_format($sales['previous_receipts'])]) }}</div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card kpi-card kpi-card--purple border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="text-muted small">{{ __('Average Sale per Receipt') }}</div>
+                    <div class="text-muted small"><i class="bi bi-tag kpi-icon" aria-hidden="true"></i>{{ __('Average Sale per Receipt') }}</div>
                     <div class="fs-4 fw-semibold">{{ $sales['average'] !== null ? '₱'.number_format($sales['average'], 2) : '—' }}</div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card kpi-card kpi-card--amber border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="text-muted small">{{ __('Top Product (by net sales)') }}</div>
+                    <div class="text-muted small"><i class="bi bi-trophy kpi-icon" aria-hidden="true"></i>{{ __('Top Product (by net sales)') }}</div>
                     @if ($sales['top_product'])
                         <div class="fw-semibold text-truncate" title="{{ $sales['top_product']['name'] }}">{{ $sales['top_product']['name'] }}</div>
                         <div class="small text-muted">
@@ -98,7 +98,7 @@
     @if ($kpi['sales_chart'])
         <div class="card border-0 shadow-sm mb-3 d-print-none">
             <div class="card-body">
-                <h4 class="h6 mb-2">{{ __('Daily Net Sales per Branch') }}</h4>
+                <h4 class="h6 mb-2 section-title">{{ __('Daily Net Sales per Branch') }}</h4>
                 <div style="height: 260px">
                     <canvas data-chart="{{ json_encode($kpi['sales_chart']) }}" role="img"
                             aria-label="{{ __('Line chart of daily net sales per branch. The same totals are in the table below.') }}"></canvas>
@@ -140,9 +140,9 @@
 {{-- Inventory and operations KPIs: Management and Branch Managers (quantities only, no pesos) --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card kpi-card kpi-card--green border-0 shadow-sm h-100">
             <div class="card-body">
-                <div class="text-muted small">{{ __('Count Accuracy') }}</div>
+                <div class="text-muted small"><i class="bi bi-clipboard-check kpi-icon" aria-hidden="true"></i>{{ __('Count Accuracy') }}</div>
                 @if ($inv['count_accuracy']['percent'] !== null)
                     <div class="fs-4 fw-semibold {{ $inv['count_accuracy']['percent'] < 90 ? 'text-danger' : '' }}">{{ $inv['count_accuracy']['percent'] }}%</div>
                     <div class="small text-muted">{{ __(':m of :n counted lines matched', ['m' => $inv['count_accuracy']['matched'], 'n' => $inv['count_accuracy']['lines']]) }}</div>
@@ -154,9 +154,9 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <a href="{{ route('reports.discrepancies') }}" class="card border-0 shadow-sm text-decoration-none h-100">
+        <a href="{{ route('reports.discrepancies') }}" class="card kpi-card kpi-card--blue border-0 shadow-sm text-decoration-none h-100">
             <div class="card-body">
-                <div class="text-muted small">{{ __('Stock Losses') }}</div>
+                <div class="text-muted small"><i class="bi bi-exclamation-triangle kpi-icon" aria-hidden="true"></i>{{ __('Stock Losses') }}</div>
                 <div class="fs-4 fw-semibold {{ $inv['losses']['records'] ? 'text-danger' : 'text-body' }}">{{ $inv['losses']['records'] }}</div>
                 <div class="small text-muted">
                     {{ __(':d damaged · :c count shortages · :i item(s)', ['d' => $inv['losses']['damaged'], 'c' => $inv['losses']['count_shortages'], 'i' => $inv['losses']['items']]) }}
@@ -165,9 +165,9 @@
         </a>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card kpi-card kpi-card--purple border-0 shadow-sm h-100">
             <div class="card-body">
-                <div class="text-muted small">{{ __('Transfer Shortage Rate') }}</div>
+                <div class="text-muted small"><i class="bi bi-truck kpi-icon" aria-hidden="true"></i>{{ __('Transfer Shortage Rate') }}</div>
                 @if ($inv['transfers']['shortage_percent'] !== null)
                     <div class="fs-4 fw-semibold {{ $inv['transfers']['short_lines'] ? 'text-danger' : '' }}">{{ $inv['transfers']['shortage_percent'] }}%</div>
                     <div class="small text-muted">{{ __(':s of :n item lines arrived short (:t transfers)', ['s' => $inv['transfers']['short_lines'], 'n' => $inv['transfers']['lines'], 't' => $inv['transfers']['received']]) }}</div>
@@ -179,9 +179,9 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card kpi-card kpi-card--amber border-0 shadow-sm h-100">
             <div class="card-body">
-                <div class="text-muted small">{{ __('Average Delivery Time') }}</div>
+                <div class="text-muted small"><i class="bi bi-clock-history kpi-icon" aria-hidden="true"></i>{{ __('Average Delivery Time') }}</div>
                 @if ($inv['transfers']['avg_hours'] !== null)
                     <div class="fs-4 fw-semibold">{{ $inv['transfers']['avg_hours'] }} {{ __('hrs') }}</div>
                     <div class="small text-muted">{{ __('from release to receipt') }}</div>
@@ -194,9 +194,9 @@
     </div>
     <div class="col-6 col-lg-3">
         <a href="{{ route('stock-levels.index', array_filter(['location' => $kpi['selected']?->id, 'low' => $kpi['selected'] ? 1 : null])) }}"
-           class="card border-0 shadow-sm text-decoration-none h-100">
+           class="card kpi-card kpi-card--green border-0 shadow-sm text-decoration-none h-100">
             <div class="card-body">
-                <div class="text-muted small">{{ __('Low-Stock Items') }}</div>
+                <div class="text-muted small"><i class="bi bi-box-seam kpi-icon" aria-hidden="true"></i>{{ __('Low-Stock Items') }}</div>
                 <div class="fs-4 fw-semibold {{ $inv['low_stock'] ? 'text-danger' : 'text-body' }}">{{ $inv['low_stock'] }}</div>
                 <div class="small text-muted">{{ __('at or below reorder level, now') }}</div>
             </div>
@@ -205,9 +205,9 @@
     @if ($kpi['show_production'])
         <div class="col-6 col-lg-3">
             <a href="{{ route('production.index', ['from' => $kpi['from']->toDateString(), 'to' => $kpi['to']->toDateString()]) }}"
-               class="card border-0 shadow-sm text-decoration-none h-100">
+               class="card kpi-card kpi-card--blue border-0 shadow-sm text-decoration-none h-100">
                 <div class="card-body">
-                    <div class="text-muted small">{{ __('Production Output') }}</div>
+                    <div class="text-muted small"><i class="bi bi-fire kpi-icon" aria-hidden="true"></i>{{ __('Production Output') }}</div>
                     <div class="fs-4 fw-semibold text-body">{{ $inv['production'] }}</div>
                     <div class="small text-muted">{{ __('batches recorded at the commissary') }}</div>
                 </div>
@@ -220,7 +220,7 @@
 @if ($kpi['movement_chart'])
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <h4 class="h6 mb-1">{{ __('Stock Movements per Location') }}</h4>
+            <h4 class="h6 mb-1 section-title">{{ __('Stock Movements per Location') }}</h4>
             <p class="small text-muted mb-2">{{ __('Number of movements recorded in the period. Movements are counted, not quantities, because items use different units.') }}</p>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-8 d-print-none">

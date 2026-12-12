@@ -18,6 +18,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalesAnalysisController;
 use App\Http\Controllers\SalesImportController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SystemOverviewController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,9 @@ Route::get('/dashboard', DashboardController::class)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    // Header search: each result group is permission-checked inside the controller.
+    Route::get('/search', SearchController::class)->name('search');
     // No self-service account deletion: accounts are deactivated by Management to keep the audit trail.
 });
 

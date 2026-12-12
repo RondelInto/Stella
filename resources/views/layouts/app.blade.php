@@ -17,47 +17,8 @@
     @include('layouts.navigation')
 
     <div class="app-main d-flex flex-column min-vh-100">
-        {{-- Top navigation bar --}}
-        <nav class="navbar app-topbar border-bottom px-3 sticky-top">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-outline-secondary d-lg-none" type="button"
-                        data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
-                        aria-controls="appSidebar" aria-label="Open menu">
-                    <i class="bi bi-list"></i>
-                </button>
-                @isset($header)
-                    <h1 class="h5 mb-0">{{ $header }}</h1>
-                @endisset
-            </div>
-
-            <div class="d-flex align-items-center gap-1">
-            <x-theme-toggle />
-
-            <div class="dropdown">
-                <button class="btn btn-link text-decoration-none text-body dropdown-toggle d-flex align-items-center gap-2"
-                        type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-person-circle fs-5" aria-hidden="true"></i>
-                    <span class="d-none d-sm-inline">{{ Auth::user()->name }}</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li>
-                        <a class="dropdown-item" href="{{ route('profile.edit') }}">
-                            <i class="bi bi-person me-2"></i>{{ __('Profile') }}
-                        </a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="dropdown-item text-danger">
-                                <i class="bi bi-box-arrow-right me-2"></i>{{ __('Log Out') }}
-                            </button>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-            </div>
-        </nav>
+        {{-- Global header: breadcrumb, search, alerts, theme, user menu (one component for every page) --}}
+        <x-app-header :title="$header ?? null" />
 
         {{-- Page content --}}
         <main class="flex-grow-1 p-3 p-md-4">

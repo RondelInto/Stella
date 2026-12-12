@@ -31,12 +31,47 @@ function applyTheme(config) {
         if (scale.grid && scale.grid.display !== false) scale.grid.color = grid;
     });
 
+    const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+
     (config.data?.datasets ?? []).forEach((dataset) => {
         if (typeof dataset.borderColor === 'string' && dataset.borderColor.toLowerCase() === '#ffffff') {
             dataset.borderColor = surface;
         }
+        if (!dark) return;
+
+        // Dark mode uses the dark palette; each series keeps its slot, so a branch keeps its colour.
+        ['borderColor', 'backgroundColor'].forEach((key) => {
+            const mapped = DARK_SERIES[String(dataset[key]).toLowerCase()];
+            if (mapped) dataset[key] = mapped;
+        });
+        // Line charts get a faint fill under each line.
+        if (config.type === 'line' && typeof dataset.borderColor === 'string' && dataset.borderColor.startsWith('#')) {
+            dataset.fill = 'origin';
+            dataset.backgroundColor = `${dataset.borderColor}14`;
+        }
     });
+
+    if (dark) {
+        config.options ??= {};
+        config.options.plugins ??= {};
+        config.options.plugins.tooltip = {
+            ...config.options.plugins.tooltip,
+            backgroundColor: css.getPropertyValue('--sc-surface-2').trim(),
+            borderColor: css.getPropertyValue('--sc-border').trim(),
+            borderWidth: 1,
+            titleColor: css.getPropertyValue('--sc-text-strong').trim(),
+            bodyColor: css.getPropertyValue('--sc-text').trim(),
+        };
+    }
 }
+
+/** Server series colours (app/Support/Charts::COLORS) and their dark-mode versions. */
+const DARK_SERIES = {
+    '#257de0': '#22c55e', // emerald
+    '#f47230': '#f97316', // orange
+    '#00b894': '#14b8a6', // teal
+    '#f2a600': '#eab308', // amber
+};
 
 function draw(canvas) {
     const config = JSON.parse(canvas.dataset.chart);

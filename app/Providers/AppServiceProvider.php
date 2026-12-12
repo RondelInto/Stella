@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\HeaderAlerts;
+use App\Support\Breadcrumbs;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -26,6 +30,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Pagination links styled with Bootstrap 5 instead of Tailwind.
         Paginator::useBootstrapFive();
+
+        // Global header (components/app-header): breadcrumb trail and the alerts under the bell.
+        View::composer('components.app-header', function ($view) {
+            $view->with([
+                'crumbs' => Breadcrumbs::forCurrentRoute(),
+                'alerts' => Auth::check() ? app(HeaderAlerts::class)->for(Auth::user()) : collect(),
+            ]);
+        });
     }
 
     /**

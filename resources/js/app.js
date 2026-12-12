@@ -66,6 +66,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Ctrl+K (Cmd+K on Mac) jumps to the header search; on small screens it opens the search page.
+    document.addEventListener('keydown', (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+        const input = document.getElementById('header-search');
+        if (input && input.offsetParent !== null) {
+            event.preventDefault();
+            input.focus();
+            input.select();
+            return;
+        }
+        const link = document.querySelector('[data-search-link]');
+        if (link) {
+            event.preventDefault();
+            window.location.href = link.href;
+        }
+    });
+
     // Re-open a modal after a failed form submission (e.g. wrong password on "Delete Account").
     document.querySelectorAll('.modal[data-show-on-load="true"]').forEach((el) => {
         bootstrap.Modal.getOrCreateInstance(el).show();
