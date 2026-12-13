@@ -119,6 +119,8 @@
     --sc-surface: #11191d;                 /* cards, inputs, menus */
     --sc-surface-2: #141d1f;               /* table headers, card footers, secondary surfaces */
     --sc-surface-3: #1a2527;               /* hover, chips (one step above secondary) */
+    --sc-table-head: #172124;              /* table header band: one quiet step above the card */
+    --sc-table-head-text: #a2b59d;         /* header labels in muted sage, below the row data */
     --sc-border: #2c3c32;
     --sc-border-strong: #3b5043;
 
@@ -622,7 +624,19 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--sc-text-stro
     --bs-table-hover-color: var(--sc-text-strong);
     --bs-table-striped-bg: rgba(255, 255, 255, .02);
 }
-[data-bs-theme="dark"] .table > thead th { color: var(--sc-text-muted); }
+[data-bs-theme="dark"] .table > thead th {
+    color: var(--sc-table-head-text);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-size: .72rem;
+    border-bottom: 1px solid var(--sc-border-strong);
+}
+/* Row hierarchy: item names read as primary text (not bright links); emerald only on hover. */
+[data-bs-theme="dark"] .table td a:not(.btn):not(.badge) { color: var(--sc-text-strong); }
+[data-bs-theme="dark"] .table td a:not(.btn):not(.badge):hover { color: var(--sc-brand-text-hover); }
+/* Item codes: quiet monospace label instead of Bootstrap's pink code colour. */
+[data-bs-theme="dark"] { --bs-code-color: #8fa88a; }
+[data-bs-theme="dark"] .table td { color: var(--sc-text); }
 
 /* ---- Forms: emerald focus instead of the light-mode green ---- */
 [data-bs-theme="dark"] .form-control,

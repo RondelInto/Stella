@@ -28,7 +28,7 @@
                 <div class="col-md-3">
                     <x-input-label for="quantity_produced" :value="__('Quantity Made')" />
                     <div class="input-group">
-                        <input type="number" id="quantity_produced" name="quantity_produced" step="0.001" min="0.001"
+                        <input type="number" id="quantity_produced" name="quantity_produced" step="1" min="1"
                                class="form-control @error('quantity_produced') is-invalid @enderror" value="{{ old('quantity_produced') }}" required>
                         <span class="input-group-text" id="product_unit">{{ __('unit') }}</span>
                     </div>

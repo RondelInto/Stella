@@ -13,7 +13,7 @@
         <div class="card-body">
             <h2 class="h4 mb-1">{{ $record->product->pos_product_name }}</h2>
             <div class="fs-5 mb-2">
-                <x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" />
+                <x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" :whole="true" />
                 <span class="text-muted fs-6">{{ __('made') }}</span>
             </div>
             <div class="d-flex flex-wrap gap-4 small">

@@ -60,7 +60,7 @@
                             <td>{{ $record->id }}</td>
                             <td class="text-nowrap">{{ $record->production_date->format('M d, Y') }}</td>
                             <td class="fw-semibold">{{ $record->product->pos_product_name }}</td>
-                            <td class="text-end"><x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" /></td>
+                            <td class="text-end"><x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" :whole="true" /></td>
                             <td class="text-center">{{ $record->details_count }}</td>
                             <td>{{ $record->user->name }}</td>
                             <td class="text-end"><a href="{{ route('production.show', $record) }}" class="btn btn-sm btn-outline-primary">{{ __('View') }}</a></td>

@@ -173,6 +173,19 @@ class ProductionTest extends TestCase
         $this->assertSame(0, ProductionRecord::count());
     }
 
+    public function test_quantity_made_must_be_a_whole_number(): void
+    {
+        foreach (['122.12', '0.5', '0', '-3'] as $bad) {
+            $this->recordProduction($this->commissaryStaff, ['quantity_produced' => $bad])
+                ->assertSessionHasErrors('quantity_produced');
+        }
+        $this->assertSame(0, ProductionRecord::count());
+
+        // Ingredient amounts keep their decimals (6.5 in the default request).
+        $this->recordProduction($this->commissaryStaff, ['quantity_produced' => '122'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ProductionRecord::count());
+    }
+
     public function test_finished_products_cannot_be_used_as_ingredients(): void
     {
         $this->recordProduction($this->commissaryStaff, ['ingredients' => [

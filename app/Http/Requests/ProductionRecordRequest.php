@@ -25,7 +25,8 @@ class ProductionRecordRequest extends FormRequest
         return [
             'product_id' => ['required', 'integer', Rule::exists('products', 'id')
                 ->where('status', 'active')->whereNotNull('inventory_item_id')],
-            'quantity_produced' => ['required', 'numeric', 'gt:0', 'max:999999999.999', 'decimal:0,3'],
+            // Finished products are counted (serving, order, pack, slice, bilao, tray), so whole numbers only.
+            'quantity_produced' => ['required', 'integer', 'min:1', 'max:999999999'],
             'production_date' => ['required', 'date', 'before_or_equal:today'],
             'remarks' => ['nullable', 'string', 'max:500'],
             'ingredients' => ['required', 'array', 'min:1', 'max:'.self::MAX_INGREDIENTS],
@@ -40,6 +41,8 @@ class ProductionRecordRequest extends FormRequest
     {
         return [
             'product_id.exists' => 'Choose an active product that is linked to an inventory item.',
+            'quantity_produced.integer' => 'Quantity made must be a whole number (products are counted in servings, orders, packs and so on).',
+            'quantity_produced.min' => 'Quantity made must be at least 1.',
             'production_date.before_or_equal' => 'The production date cannot be in the future.',
             'ingredients.required' => 'Add at least one ingredient used.',
             'ingredients.min' => 'Add at least one ingredient used.',

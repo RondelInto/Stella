@@ -22,7 +22,7 @@
                                 <tr>
                                     <td class="fw-semibold">{{ $p->name }}</td>
                                     <td class="text-center">{{ $p->batches }}</td>
-                                    <td class="text-end"><x-qty :value="$p->total" :unit="$p->unit" /></td>
+                                    <td class="text-end"><x-qty :value="$p->total" :unit="$p->unit" :whole="true" /></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="3" class="text-center text-muted py-3">{{ __('No production in this period.') }}</td></tr>
@@ -78,7 +78,7 @@
                                     <td class="text-nowrap">{{ \Illuminate\Support\Carbon::parse($d->date)->format('D, M d, Y') }}</td>
                                     <td>{{ $d->name }}</td>
                                     <td class="text-center">{{ $d->batches }}</td>
-                                    <td class="text-end"><x-qty :value="$d->total" /></td>
+                                    <td class="text-end"><x-qty :value="$d->total" :whole="true" /></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="4" class="text-center text-muted py-3">{{ __('No production in this period.') }}</td></tr>
