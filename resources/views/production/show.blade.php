@@ -9,9 +9,21 @@
         </ol>
     </nav>
 
+    @if ($record->status === \App\Models\ProductionRecord::STATUS_CANCELLED)
+        <div class="alert alert-warning small">
+            <i class="bi bi-x-circle me-1"></i>
+            {{ __('This record was cancelled. Its stock changes were reversed by count adjustments that refer to this record; it is not counted in production reports, planning or the dashboard.') }}
+        </div>
+    @endif
+
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body">
-            <h2 class="h4 mb-1">{{ $record->product->pos_product_name }}</h2>
+            <h2 class="h4 mb-1">
+                {{ $record->product->pos_product_name }}
+                @if ($record->status === \App\Models\ProductionRecord::STATUS_CANCELLED)
+                    <span class="badge text-bg-danger align-middle fs-6">{{ __('Cancelled') }}</span>
+                @endif
+            </h2>
             <div class="fs-5 mb-2">
                 <x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" :whole="true" />
                 <span class="text-muted fs-6">{{ __('made') }}</span>

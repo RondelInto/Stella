@@ -2,6 +2,11 @@
     <x-slot name="title">{{ __('Inventory Movement Report') }}</x-slot>
     <x-slot name="header">{{ __('Inventory Movement Report') }}</x-slot>
 
+    {{-- 14 columns do not fit a portrait page: print this report in landscape. --}}
+    @push('styles')
+        <style>@media print { @page { size: A4 landscape; margin: 10mm; } }</style>
+    @endpush
+
     @include('reports._header', [
         'title' => __('Inventory Movement Report'),
         'route' => 'reports.inventory-movement',
@@ -13,9 +18,9 @@
         <strong>{{ $location->name }}</strong>: {{ __('Opening + In − Out = Closing. Items with no movements up to the end date are not listed.') }}
     </p>
 
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm report-landscape">
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
+            <table class="table table-sm table-hover align-middle mb-0 movement-table">
                 <thead class="table-light">
                     <tr>
                         <th rowspan="2">{{ __('Item') }}</th>

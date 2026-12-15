@@ -114,6 +114,27 @@ class SopController extends Controller
         return view('sops.version', ['sop' => $sop, 'version' => $version->load('changedBy')]);
     }
 
+    /**
+     * Side panel (opened from the header on any page): the SOPs this user may see, as an HTML fragment.
+     * Same visibility rules as the SOP Library (SopRecord::scopeVisibleTo).
+     */
+    public function panelList(Request $request): View
+    {
+        $sops = SopRecord::query()->visibleTo($request->user())
+            ->orderBy('category')->orderBy('sop_code')
+            ->get(['id', 'sop_code', 'title', 'category', 'status', 'effective_date']);
+
+        return view('sops.panel-list', ['groups' => $sops->groupBy('category')]);
+    }
+
+    /** Side panel: one SOP as an HTML fragment. Checked with the same policy as the full page. */
+    public function panelShow(SopRecord $sop): View
+    {
+        Gate::authorize('view', $sop);
+
+        return view('sops.panel-show', ['sop' => $sop]);
+    }
+
     public function print(SopRecord $sop): View
     {
         Gate::authorize('view', $sop);

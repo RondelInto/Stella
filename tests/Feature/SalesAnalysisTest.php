@@ -178,6 +178,50 @@ class SalesAnalysisTest extends TestCase
         $this->assertSame('Low performer', $labels['TEST Low B']);
     }
 
+    public function test_run_page_sorts_and_paginates_the_product_table(): void
+    {
+        $batch = $this->batch($this->branch, '2026-11-01', '2026-11-01');
+        // 26 products with a cost (receipts 1..26) plus one without a cost: 27 rows = 2 pages of 25.
+        for ($n = 1; $n <= 26; $n++) {
+            $product = $this->product(sprintf('TEST P%02d', $n), '50');
+            for ($i = 1; $i <= $n; $i++) {
+                $this->sale($batch, $product, "P{$n}-{$i}", '2026-11-01 10:00', '1', '100');
+            }
+        }
+        $noCost = Product::create(['pos_product_name' => 'TEST No Cost', 'selling_price' => 100]);
+        $this->sale($batch, $noCost, 'NC-1', '2026-11-01 10:00', '1', '100');
+
+        $this->actingAs($this->admin)->post(route('analysis.products.store'), ['from' => '2026-11-01', 'to' => '2026-11-01']);
+        $run = AnalysisRun::sole();
+        $rows = fn (array $query) => $this->actingAs($this->admin)->get(route('analysis.show', ['run' => $run] + $query))
+            ->assertOk()->viewData('rows');
+
+        // Default: 25 per page, 27 in total; the chart still gets every product.
+        $first = $rows([]);
+        $this->assertCount(25, $first);
+        $this->assertSame(27, $first->total());
+        $this->assertCount(27, $this->get(route('analysis.show', $run))->viewData('results'));
+
+        // Receipts ascending: fewest first, never decreasing (ties fall back to the name).
+        $asc = $rows(['sort' => 'receipts', 'dir' => 'asc'])->getCollection()->pluck('sales_frequency')->map(fn ($v) => (int) $v);
+        $this->assertSame($asc->sort()->values()->all(), $asc->all());
+        $this->assertSame(1, $asc->first());
+        // Receipts descending: most first; page 2 holds the last two.
+        $this->assertSame('TEST P26', $rows(['sort' => 'receipts', 'dir' => 'desc'])->first()->product->pos_product_name);
+        $this->assertCount(2, $rows(['sort' => 'receipts', 'dir' => 'desc', 'page' => 2]));
+
+        // Without a cost there is no profit: last whichever way profit is sorted.
+        foreach (['asc', 'desc'] as $dir) {
+            $last = $rows(['sort' => 'profit', 'dir' => $dir, 'page' => 2])->last();
+            $this->assertSame('TEST No Cost', $last->product->pos_product_name);
+        }
+
+        // Unknown columns and directions are ignored (whitelist), not passed to the query.
+        $this->assertCount(25, $rows(['sort' => 'password', 'dir' => 'sideways']));
+        $this->get(route('analysis.show', ['run' => $run, 'sort' => 'product', 'dir' => 'asc']))
+            ->assertSee('aria-sort="ascending"', false);
+    }
+
     public function test_analysis_without_sales_shows_a_clear_message(): void
     {
         $this->actingAs($this->admin)->post(route('analysis.products.store'), ['from' => '2026-11-01', 'to' => '2026-11-02'])
@@ -232,6 +276,52 @@ class SalesAnalysisTest extends TestCase
         }
 
         $this->actingAs($this->admin)->get(route('analysis.show', $run))->assertOk()->assertSee('Regression')->assertSee('TEST Palabok');
+    }
+
+    public function test_forecast_page_sorts_and_paginates_the_table(): void
+    {
+        // One regression model (35 days, R² = 1) plus 26 daily-average models (3 days each): 27 rows = 2 pages.
+        $palabok = $this->product('TEST Palabok', '200.00');
+        $from = Carbon::parse('2026-09-07');
+        $this->seedPatternedSales($palabok, $this->branch, $from, 35);
+        $batch = $this->batch($this->branch, '2026-10-09', '2026-10-11');
+        for ($n = 1; $n <= 26; $n++) {
+            $product = $this->product(sprintf('TEST F%02d', $n), '10');
+            foreach (['2026-10-09', '2026-10-10', '2026-10-11'] as $d) {
+                $this->sale($batch, $product, "F{$n}-{$d}", "{$d} 12:00", (string) $n, (string) ($n * 10));
+            }
+        }
+
+        $this->actingAs($this->admin)->post(route('analysis.forecast.store'), ['from' => '2026-09-07', 'to' => '2026-10-11'])
+            ->assertSessionHas('success');
+        $run = AnalysisRun::sole();
+        $rows = fn (array $query) => $this->actingAs($this->admin)->get(route('analysis.show', ['run' => $run] + $query))
+            ->assertOk()->viewData('rows');
+        $names = fn ($page) => $page->getCollection()->map(fn ($g) => $g->first()->product->pos_product_name)->values();
+
+        // Default: 25 per page of 27; the chart picker still lists every product and location.
+        $first = $rows([]);
+        $this->assertCount(25, $first);
+        $this->assertSame(27, $first->total());
+        $this->assertCount(27, $this->get(route('analysis.show', $run))->viewData('forecasts'));
+
+        // R²: Palabok fits perfectly (1.0); the others tie at a lower R², so ties fall back to the name.
+        $this->assertSame('TEST Palabok', $names($rows(['sort' => 'r2', 'dir' => 'desc']))->first());
+        $this->assertSame('TEST F01', $names($rows(['sort' => 'r2', 'dir' => 'asc']))->first());
+        $this->assertSame('TEST Palabok', $names($rows(['sort' => 'r2', 'dir' => 'asc', 'page' => 2]))->last());
+
+        // First forecast day ascending: values never decrease.
+        $firstDay = $rows(['sort' => 'd0', 'dir' => 'asc'])->getCollection()
+            ->map(fn ($g) => (float) $g->sortBy('forecast_date')->first()->predicted_quantity)->values();
+        $this->assertSame($firstDay->sort()->values()->all(), $firstDay->all());
+
+        // Total descending, page 2 holds the two smallest: F02 then F01.
+        $this->assertSame(['TEST F02', 'TEST F01'], $names($rows(['sort' => 'total', 'dir' => 'desc', 'page' => 2]))->all());
+
+        // Unknown columns (or a day that does not exist) are ignored.
+        $this->assertCount(25, $rows(['sort' => 'd99', 'dir' => 'sideways']));
+        $this->get(route('analysis.show', ['run' => $run, 'sort' => 'product', 'dir' => 'asc']))
+            ->assertSee('aria-sort="ascending"', false);
     }
 
     public function test_short_history_falls_back_to_the_daily_average(): void

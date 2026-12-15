@@ -176,6 +176,9 @@ Route::middleware(['auth', 'can:view-sops'])->group(function () {
     Route::get('/sops', [SopController::class, 'index'])->name('sops.index');
     Route::get('/sops/{sop}', [SopController::class, 'show'])->name('sops.show');
     Route::get('/sops/{sop}/print', [SopController::class, 'print'])->name('sops.print');
+    // Side panel that stays open while the user works in other modules.
+    Route::get('/sop-panel', [SopController::class, 'panelList'])->name('sops.panel');
+    Route::get('/sop-panel/{sop}', [SopController::class, 'panelShow'])->name('sops.panel.show');
 });
 
 /*

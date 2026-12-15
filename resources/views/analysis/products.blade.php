@@ -130,8 +130,11 @@
     </div>
 
     {{-- Detail --}}
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h6 text-uppercase text-muted small mb-0">{{ __('Products') }}</h2>
+    <div id="products" class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 text-uppercase text-muted small mb-0">
+            {{ __('Products') }}
+            <span class="fw-normal text-lowercase">· {{ trans_choice('{1} :count product|[2,*] :count products', $rows->total(), ['count' => $rows->total()]) }}</span>
+        </h2>
         @can('view-all-reports')
             <div class="d-flex gap-2">
                 <a href="{{ route('reports.profitability', ['run' => $run->id]) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-cash-coin me-1"></i>{{ __('Profitability Report') }}</a>
@@ -139,7 +142,7 @@
             </div>
         @endcan
     </div>
-    @include('analysis._results-table', ['results' => $results])
+    @include('analysis._results-table', ['results' => $rows, 'sortable' => true, 'sort' => $sort, 'dir' => $dir])
 
     <p class="small text-muted mt-2">
         {{ __('Imports used:') }}

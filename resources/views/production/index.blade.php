@@ -59,8 +59,13 @@
                         <tr>
                             <td>{{ $record->id }}</td>
                             <td class="text-nowrap">{{ $record->production_date->format('M d, Y') }}</td>
-                            <td class="fw-semibold">{{ $record->product->pos_product_name }}</td>
-                            <td class="text-end"><x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" :whole="true" /></td>
+                            <td class="fw-semibold">
+                                {{ $record->product->pos_product_name }}
+                                @if ($record->status === \App\Models\ProductionRecord::STATUS_CANCELLED)
+                                    <span class="badge text-bg-danger ms-1">{{ __('Cancelled') }}</span>
+                                @endif
+                            </td>
+                            <td class="text-end {{ $record->status === \App\Models\ProductionRecord::STATUS_CANCELLED ? 'text-decoration-line-through text-muted' : '' }}"><x-qty :value="$record->quantity_produced" :unit="$record->product->inventoryItem?->unit_of_measure" :whole="true" /></td>
                             <td class="text-center">{{ $record->details_count }}</td>
                             <td>{{ $record->user->name }}</td>
                             <td class="text-end"><a href="{{ route('production.show', $record) }}" class="btn btn-sm btn-outline-primary">{{ __('View') }}</a></td>

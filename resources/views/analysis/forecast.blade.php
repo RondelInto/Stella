@@ -81,8 +81,8 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <h2 class="h6 mb-0">{{ __('Actual vs. Forecast') }}</h2>
                     <select class="form-select form-select-sm w-auto" data-chart-switch="#forecastChart" aria-label="{{ __('Product and location') }}">
-                        @foreach ($forecasts as $key => $rows)
-                            <option data-chart="{{ $chartFor($key, $rows) }}">{{ $rows->first()->product->pos_product_name }} — {{ $rows->first()->location->name }}</option>
+                        @foreach ($forecasts as $key => $series)
+                            <option data-chart="{{ $chartFor($key, $series) }}">{{ $series->first()->product->pos_product_name }} — {{ $series->first()->location->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -93,30 +93,36 @@
         </div>
     @endif
 
+    <div id="forecast-table" class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 text-uppercase text-muted small mb-0">
+            {{ __('Forecasts') }}
+            <span class="fw-normal text-lowercase">· {{ trans_choice('{1} :count product and location|[2,*] :count products and locations', $rows->total(), ['count' => $rows->total()]) }}</span>
+        </h2>
+    </div>
     <div class="card border-0 shadow-sm">
         <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>{{ __('Location') }}</th>
-                        <th>{{ __('Product') }}</th>
-                        <th>{{ __('Method') }}</th>
-                        <th class="text-end">R²</th>
-                        @foreach ($dates as $date)
-                            <th class="text-end text-nowrap">{{ $date->format('D') }}<div class="small text-muted fw-normal">{{ $date->format('M d') }}</div></th>
+                        <x-sort-th column="location" :label="__('Location')" first="asc" :sort="$sort" :dir="$dir" fragment="forecast-table" />
+                        <x-sort-th column="product" :label="__('Product')" first="asc" :sort="$sort" :dir="$dir" fragment="forecast-table" />
+                        <x-sort-th column="method" :label="__('Method')" first="asc" :sort="$sort" :dir="$dir" fragment="forecast-table" />
+                        <x-sort-th column="r2" label="R²" first="desc" align="end" :sort="$sort" :dir="$dir" fragment="forecast-table" />
+                        @foreach ($dates as $i => $date)
+                            <x-sort-th :column="'d'.$i" :label="$date->format('D, M d')" first="desc" align="end" :sort="$sort" :dir="$dir" fragment="forecast-table" />
                         @endforeach
-                        <th class="text-end">{{ __('Total') }}</th>
+                        <x-sort-th column="total" :label="__('Total')" first="desc" align="end" :sort="$sort" :dir="$dir" fragment="forecast-table" />
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($forecasts as $key => $rows)
+                    @forelse ($rows as $key => $group)
                         @php
                             $model = $models[$key] ?? [];
-                            $byDate = $rows->keyBy(fn ($f) => $f->forecast_date->toDateString());
+                            $byDate = $group->keyBy(fn ($f) => $f->forecast_date->toDateString());
                         @endphp
                         <tr>
-                            <td>{{ $rows->first()->location->name }}</td>
-                            <td class="fw-semibold">{{ $rows->first()->product->pos_product_name }}</td>
+                            <td>{{ $group->first()->location->name }}</td>
+                            <td class="fw-semibold">{{ $group->first()->product->pos_product_name }}</td>
                             <td class="small">
                                 @if (($model['method'] ?? '') === 'regression')
                                     <span title="{{ __('Trend: :t per day', ['t' => $model['trend_per_day']]) }}">{{ __('Regression') }}</span>
@@ -129,12 +135,17 @@
                             @foreach ($dates as $date)
                                 <td class="text-end"><x-qty :value="$byDate[$date->toDateString()]->predicted_quantity ?? 0" /></td>
                             @endforeach
-                            <td class="text-end fw-semibold"><x-qty :value="$rows->sum(fn ($f) => (float) $f->predicted_quantity)" /></td>
+                            <td class="text-end fw-semibold"><x-qty :value="$group->sum(fn ($f) => (float) $f->predicted_quantity)" /></td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr><td colspan="{{ 5 + $dates->count() }}" class="text-center text-muted py-4">{{ __('No forecasts.') }}</td></tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+        @if ($rows->hasPages())
+            <div class="card-footer bg-white no-print">{{ $rows->links() }}</div>
+        @endif
     </div>
 
     <div class="alert alert-light border small mt-3">

@@ -11,6 +11,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{-- Page-specific scripts, e.g. @push('scripts') @vite('resources/js/charts.js') @endpush --}}
     @stack('scripts')
+    {{-- Page-specific styles, e.g. a landscape print page for wide reports --}}
+    @stack('styles')
 </head>
 <body>
     {{-- Sidebar (fixed on desktop, slide-in menu on tablet/mobile) --}}
@@ -43,5 +45,8 @@
             &copy; {{ date('Y') }} {{ config('app.name') }}
         </footer>
     </div>
+
+    {{-- SOP side panel (opened from the header; stays open across pages) --}}
+    <x-sop-panel />
 </body>
 </html>

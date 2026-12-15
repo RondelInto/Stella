@@ -80,6 +80,14 @@
             </div>
         </div>
 
+        {{-- Procedures: opens the SOP side panel; the page stays usable while it is open. --}}
+        @can('view-sops')
+            <button type="button" class="btn header-icon-btn" data-bs-toggle="offcanvas" data-bs-target="#sopPanel"
+                    aria-controls="sopPanel" aria-label="{{ __('Procedures') }}" title="{{ __('Procedures (SOPs)') }}">
+                <i class="bi bi-journal-text"></i>
+            </button>
+        @endcan
+
         <x-theme-toggle class="header-icon-btn" />
 
         <div class="dropdown">

@@ -1,18 +1,37 @@
-{{-- Product analysis results (used by the run page and report R6). Variable: $results --}}
+{{--
+    Product analysis results (used by the run page and report R6).
+    Variables: $results (collection, or a paginator on the run page);
+    optional $sortable (true on the run page) with $sort and $dir for the clickable headers.
+--}}
+@php
+    $sortable = $sortable ?? false;
+    $paged = $results instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator;
+    $th = fn (string $column, string $label, string $first, ?string $align = null) => compact('column', 'label', 'first', 'align');
+    $columns = [
+        $th('product', __('Product'), 'asc'),
+        $th('group', __('Group'), 'asc'),
+        $th('qty', __('Qty Sold'), 'desc', 'end'),
+        $th('receipts', __('Receipts'), 'desc', 'end'),
+        $th('sales', __('Net Sales (₱)'), 'desc', 'end'),
+        $th('unit_cost', __('Unit Cost (₱)'), 'desc', 'end'),
+        $th('total_cost', __('Total Cost (₱)'), 'desc', 'end'),
+        $th('profit', __('Gross Profit (₱)'), 'desc', 'end'),
+        $th('margin', __('Margin'), 'desc', 'end'),
+    ];
+@endphp
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>{{ __('Product') }}</th>
-                    <th>{{ __('Group') }}</th>
-                    <th class="text-end">{{ __('Qty Sold') }}</th>
-                    <th class="text-end">{{ __('Receipts') }}</th>
-                    <th class="text-end">{{ __('Net Sales (₱)') }}</th>
-                    <th class="text-end">{{ __('Unit Cost (₱)') }}</th>
-                    <th class="text-end">{{ __('Total Cost (₱)') }}</th>
-                    <th class="text-end">{{ __('Gross Profit (₱)') }}</th>
-                    <th class="text-end">{{ __('Margin') }}</th>
+                    @foreach ($columns as $col)
+                        @if ($sortable)
+                            <x-sort-th :column="$col['column']" :label="$col['label']" :first="$col['first']" :align="$col['align']"
+                                       :sort="$sort ?? null" :dir="$dir ?? 'desc'" fragment="products" />
+                        @else
+                            <th @class(["text-{$col['align']}" => $col['align']])>{{ $col['label'] }}</th>
+                        @endif
+                    @endforeach
                 </tr>
             </thead>
             <tbody>
@@ -38,4 +57,7 @@
             </tbody>
         </table>
     </div>
+    @if ($paged && $results->hasPages())
+        <div class="card-footer bg-white no-print">{{ $results->links() }}</div>
+    @endif
 </div>

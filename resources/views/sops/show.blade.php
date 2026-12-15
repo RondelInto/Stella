@@ -21,9 +21,15 @@
                                 <p class="text-muted mb-0">{{ $sop->description }}</p>
                             @endif
                         </div>
-                        <a href="{{ route('sops.print', $sop) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                            <i class="bi bi-printer me-1"></i>{{ __('Print') }}
-                        </a>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-sop-open="{{ $sop->id }}"
+                                    title="{{ __('Keep these steps open while you work in other pages') }}">
+                                <i class="bi bi-layout-sidebar-reverse me-1"></i>{{ __('Open in side panel') }}
+                            </button>
+                            <a href="{{ route('sops.print', $sop) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-printer me-1"></i>{{ __('Print') }}
+                            </a>
+                        </div>
                     </div>
                     <hr>
                     <div class="sop-content">{{ $sop->renderedContent() }}</div>

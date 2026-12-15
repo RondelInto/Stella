@@ -436,6 +436,21 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--sc-text-stro
     .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
     .table { font-size: 11px; }
     a { color: inherit; text-decoration: none; }
+
+    /* Browsers drop background colours when printing, which left white badge text on white paper.
+       Print badges as coloured text with a thin outline instead. */
+    .badge { background: transparent !important; color: #212529 !important; border: 1px solid currentColor !important; }
+    .badge.text-bg-success { color: #146c43 !important; }
+    .badge.text-bg-primary { color: #0a58ca !important; }
+    .badge.text-bg-danger { color: #b02a37 !important; }
+    .badge.text-bg-warning { color: #997404 !important; }
+    .badge.text-bg-secondary, .badge.text-bg-light { color: #495057 !important; }
+
+    /* Wide reports (e.g. Inventory Movement, 14 columns; the view also sets a landscape @page):
+       never cut columns off at the paper edge. */
+    .report-landscape .table-responsive { overflow: visible !important; }
+    .movement-table { font-size: 9.5px; }
+    .movement-table th, .movement-table td { padding: .2rem .3rem !important; }
 }
 
 /* ---- Guest (login) pages ---- */
@@ -850,3 +865,32 @@ html[data-bs-theme] .header-search .form-control:focus {
 .app-topbar .header-alerts .bi { color: var(--sc-alert-icon); }
 .header-alerts-menu { width: min(22rem, calc(100vw - 2rem)); }
 .header-alert-icon { color: var(--sc-alert-icon); }
+
+/* ---- SOP side panel (components/sop-panel): readable while working in other modules ---- */
+.sop-panel {
+    --bs-offcanvas-width: min(420px, 100vw);
+    --bs-offcanvas-bg: var(--sc-surface);
+    --bs-offcanvas-color: var(--sc-text);
+    --bs-offcanvas-border-color: var(--sc-border);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, .12);
+}
+.sop-panel.sop-panel-instant { transition: none; }
+.sop-panel .offcanvas-header { min-height: 4rem; }
+.sop-panel-category {
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sc-text-muted);
+}
+.sop-panel .list-group-item { background-color: transparent; color: var(--sc-text); border-color: var(--sc-border); }
+.sop-panel .list-group-item:hover { background-color: var(--sc-surface-2); }
+.sop-panel .sop-content h2 { font-size: .95rem; margin-top: 1rem; }
+/* Wide screens: make room for the panel instead of covering the page. */
+@media (min-width: 1400px) {
+    body.sop-panel-open .app-main { margin-right: min(420px, 100vw); transition: margin-right .3s ease; }
+}
+@media print {
+    .sop-panel { display: none !important; }
+    body.sop-panel-open .app-main { margin-right: 0 !important; }
+}
